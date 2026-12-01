@@ -34,30 +34,25 @@ function buildInitialLogs(modelId: ModelId): LogEntry[] {
   return [
     {
       id: 'init-1',
-      text: `>>> Opening model database: /var/cad/simulations/billet/${spec.fileName} (Read-Only)`,
+      text: `[ODB] Opened database: /var/cad/simulations/billet/${spec.fileName} (read-only)`,
       tone: 'info',
     },
     {
       id: 'init-2',
-      text: `>>> Reading node set: NALL (${spec.nodesCount.toLocaleString()} nodes), element set: EALL (${spec.elementsCount.toLocaleString()} Hex8 C3D8R elements)... Done.`,
+      text: `[MESH] NALL: ${spec.nodesCount.toLocaleString()} nodes, EALL: ${spec.elementsCount.toLocaleString()} Hex8 (C3D8R) elements.`,
       tone: 'info',
     },
     {
       id: 'init-3',
-      text: '>>> Active Field: NT11 [Nodal Temperature], Units: [Celsius], Interpolation: Linear Nodal Average.',
+      text: '[FIELD] NT11 (Temperature), Units: deg C, Interpolation: Linear nodal average.',
       tone: 'accent',
     },
     {
       id: 'init-4',
-      text: `>>> Pre-check validation: ${spec.elementsCount.toLocaleString()} Hex8 cells checked. Minimum Jacobian: ${spec.minJacobian.toFixed(
+      text: `[CHECK] Jacobian check passed (${spec.elementsCount.toLocaleString()} cells, min = ${spec.minJacobian.toFixed(
         3
-      )} (Threshold: 0.200) - 100% PASS.`,
+      )}, limit = 0.200).`,
       tone: 'success',
-    },
-    {
-      id: 'init-5',
-      text: '>>> Ready. Awaiting user probe, section slice, or solver step command.',
-      tone: 'info',
     },
   ];
 }
@@ -179,7 +174,7 @@ export default function App() {
       setIsPlaying(false);
       const spec = MODEL_SPECS[nextModel];
       addLog(
-        `>>> Loaded ODB: ${spec.fileName} (${spec.elementsCount.toLocaleString()} Hex8 elements, ${spec.nodesCount.toLocaleString()} nodes).`,
+        `[ODB] Loaded ${spec.fileName} (${spec.elementsCount.toLocaleString()} elements, ${spec.nodesCount.toLocaleString()} nodes).`,
         'success'
       );
     },
@@ -203,7 +198,7 @@ export default function App() {
         setShowContour(true);
         setSelectedTreeItem('field-SDV1');
       }
-      addLog(`>>> Switched active module to: ${m}`, 'accent');
+      addLog(`[MODULE] ${m}`, 'accent');
     },
     [addLog]
   );
@@ -215,7 +210,7 @@ export default function App() {
       setSelectedTreeItem(`field-${f}` as TreeSelectionId);
       const meta = FIELD_METADATA[f];
       addLog(
-        `>>> Active Field: ${meta.shortName} [${meta.label}], Units: ${meta.unitLabel}`,
+        `[FIELD] ${meta.shortName} - ${meta.label} (${meta.unitLabel})`,
         'accent'
       );
     },
@@ -229,7 +224,7 @@ export default function App() {
       setIsPlaying(false);
       setActiveFrameIndex(frame.index);
       setTimeNorm(frame.time / 12.5);
-      addLog(`>>> Step Quench_Transient: ${frame.label}`, 'info');
+      addLog(`[STEP] ${frame.label}`, 'info');
     },
     [addLog]
   );
@@ -245,7 +240,7 @@ export default function App() {
       const frame = SIMULATION_FRAMES[nextPos];
       setActiveFrameIndex(frame.index);
       setTimeNorm(frame.time / 12.5);
-      addLog(`>>> Stepper -> ${frame.label}`, 'info');
+      addLog(`[STEP] ${frame.label}`, 'info');
     },
     [activeFrameIndex, addLog]
   );
@@ -253,7 +248,7 @@ export default function App() {
   const handleCameraPreset = useCallback(
     (preset: CameraPreset) => {
       viewportRef.current?.setCameraPreset(preset);
-      addLog(`>>> Camera orientation set to: ${preset}`, 'info');
+      addLog(`[VIEW] Camera preset: ${preset}`, 'info');
     },
     [addLog]
   );
@@ -261,14 +256,14 @@ export default function App() {
   const handleExportPng = useCallback(() => {
     const dataUrl = viewportRef.current?.exportPng();
     if (!dataUrl) {
-      addLog('>>> Export PNG failed: renderer not ready.', 'warn');
+      addLog('[EXPORT] PNG export failed: renderer unavailable.', 'warn');
       return;
     }
     const a = document.createElement('a');
     a.href = dataUrl;
     a.download = `${MODEL_SPECS[modelId].fileName.replace('.vtu', '')}_${activeField}_t${currentTime.toFixed(2)}s.png`;
     a.click();
-    addLog(`>>> Exported viewport graphic snapshot (.png).`, 'success');
+    addLog(`[EXPORT] Saved PNG snapshot.`, 'success');
   }, [modelId, activeField, currentTime, addLog]);
 
   const handleExportCsv = useCallback(() => {
@@ -296,7 +291,7 @@ export default function App() {
     a.click();
     URL.revokeObjectURL(url);
     addLog(
-      `>>> Exported ${probes.length} probe records to calculix_probes_${activeField}.csv`,
+      `[EXPORT] Wrote ${probes.length} probe rows to calculix_probes_${activeField}.csv`,
       'success'
     );
   }, [probes, activeField, addLog]);
@@ -317,7 +312,7 @@ export default function App() {
       setProbes((prev) => [...prev, probe]);
       setShowNodeIds(true);
       addLog(
-        `>>> Probed ${probe.label}: ${probe.sublabel} at (${probe.engPos[0].toFixed(
+        `[PROBE] ${probe.label}: ${probe.sublabel} at (${probe.engPos[0].toFixed(
           1
         )}, ${probe.engPos[1].toFixed(1)}, ${probe.engPos[2].toFixed(1)}) mm`,
         'accent'
@@ -328,7 +323,7 @@ export default function App() {
 
   const handleClearUserProbes = useCallback(() => {
     setProbes((prev) => prev.filter((p) => p.lockedDefault));
-    addLog('>>> Cleared user-placed probes (baseline callouts retained).', 'info');
+    addLog('[PROBE] Cleared user probes.', 'info');
   }, [addLog]);
 
   const handleResetAll = useCallback(() => {
@@ -350,16 +345,16 @@ export default function App() {
     setProbes(getDefaultProbes('billet'));
     setSelectedTreeItem('field-NT11');
     viewportRef.current?.fitAll();
-    addLog('>>> Reset workspace to default Billet_Quench_v4 baseline.', 'success');
+    addLog('[RESET] Restored default Billet_Quench_v4 view.', 'success');
   }, [addLog]);
 
   const handleCommand = useCallback(
     (raw: string) => {
       const cmd = raw.toLowerCase();
-      addLog(`>>> ${raw}`, 'info');
+      addLog(`> ${raw}`, 'info');
       if (cmd === 'help') {
         addLog(
-          '>>> Commands: plot [nt11|mises|umag|sdv1], slice [on|off], frame [0|10|20|30|40], iso, front, right, top, fit, reset',
+          'Commands: plot [nt11|mises|umag|sdv1], slice [on|off], frame [0|10|20|30|40], iso, front, right, top, fit, reset',
           'accent'
         );
       } else if (cmd.startsWith('plot ')) {
@@ -367,19 +362,19 @@ export default function App() {
         if (f === 'NT11' || f === 'MISES' || f === 'UMAG' || f === 'SDV1') {
           handleSelectField(f);
         } else {
-          addLog(`>>> Unknown field "${f}". Try NT11, MISES, UMAG, SDV1.`, 'warn');
+          addLog(`Unknown field "${f}". Valid: NT11, MISES, UMAG, SDV1.`, 'warn');
         }
       } else if (cmd.startsWith('slice')) {
         const arg = cmd.split(/\s+/)[1];
         const next = arg === 'on' ? true : arg === 'off' ? false : !cutaway;
         setCutaway(next);
-        addLog(`>>> Quarter-section core slice: ${next ? 'ON' : 'OFF'}`, 'success');
+        addLog(`[SECTION] Core slice: ${next ? 'ON' : 'OFF'}`, 'success');
       } else if (cmd.startsWith('frame ')) {
         const idx = parseInt(cmd.split(/\s+/)[1], 10);
         if (SIMULATION_FRAMES.some((f) => f.index === idx)) {
           handleSelectFrame(idx);
         } else {
-          addLog('>>> Valid frames: 0, 10, 20, 30, 40', 'warn');
+          addLog('Valid frames: 0, 10, 20, 30, 40', 'warn');
         }
       } else if (cmd === 'iso') {
         handleCameraPreset('ISO');
@@ -394,7 +389,7 @@ export default function App() {
       } else if (cmd === 'reset') {
         handleResetAll();
       } else {
-        addLog(`>>> Unrecognized ccx command "${raw}". Type "help".`, 'warn');
+        addLog(`Unknown command "${raw}". Type "help".`, 'warn');
       }
     },
     [
@@ -428,7 +423,7 @@ export default function App() {
   }, [handleExportPng]);
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-[#1e222b] text-[#d1d5db] select-none overflow-hidden text-[11px]">
+    <div className="flex flex-col h-screen w-screen bg-[#2b2d30] text-[#d8dbe0] select-none overflow-hidden text-[11px]">
       {/* 1, 2, 3: Title Bar, Menu Bar, CAD/CAE Toolbar */}
       <TopMenuAndToolbar
         modelId={modelId}
@@ -452,13 +447,13 @@ export default function App() {
         onSelectModule={handleSelectModule}
         onChangeRenderMode={(m) => {
           setRenderMode(m);
-          addLog(`>>> Viewport render mode: ${m}`, 'info');
+          addLog(`[VIEW] Render mode: ${m}`, 'info');
         }}
         onChangeNavTool={(t) => {
           setNavTool(t);
           if (t === 'pivot') {
             addLog(
-              '>>> Pivot mode active: click any point on model to set rotation center.',
+              '[VIEW] Pivot mode active: click on model to set rotation center.',
               'accent'
             );
           }
@@ -466,22 +461,20 @@ export default function App() {
         onCameraPreset={handleCameraPreset}
         onFitAll={() => {
           viewportRef.current?.fitAll();
-          addLog('>>> Fit All to Viewport.', 'info');
+          addLog('[VIEW] Fit all to viewport.', 'info');
         }}
         onZoomIn={() => viewportRef.current?.zoomStep(0.82)}
         onTogglePerspective={(persp) => {
           setIsPerspective(persp);
           addLog(
-            `>>> Projection switched to: ${
-              persp ? 'Perspective' : 'Orthographic'
-            }`,
+            `[VIEW] Projection: ${persp ? 'Perspective' : 'Orthographic'}`,
             'info'
           );
         }}
         onChangeDeformScale={(scale) => {
           setDeformScale(scale);
           addLog(
-            `>>> Deformation scale factor set to ${scale.toFixed(3)}`,
+            `[DEFORM] Scale factor: ${scale.toFixed(3)}`,
             'info'
           );
         }}
@@ -493,7 +486,7 @@ export default function App() {
           setCutaway((v) => {
             const next = !v;
             addLog(
-              `>>> 90° Core Section Cutaway: ${next ? 'ENABLED' : 'DISABLED'}`,
+              `[SECTION] Core cutaway: ${next ? 'ON' : 'OFF'}`,
               'accent'
             );
             return next;
@@ -502,7 +495,7 @@ export default function App() {
         onSelectField={handleSelectField}
         onChangeColorMap={(cm) => {
           setColorMap(cm);
-          addLog(`>>> Color spectrum palette: ${cm}`, 'info');
+          addLog(`[PALETTE] ${cm}`, 'info');
         }}
         onToggleDiscreteBands={() => setDiscreteBands((v) => !v)}
         onToggleTree={() => setTreeOpen((v) => !v)}
@@ -530,12 +523,12 @@ export default function App() {
             setSelectedTreeItem(id);
             if (id === 'surf-quench') {
               addLog(
-                '>>> Highlighted surface set: SURF_QUENCH_EXT (HTC = 12,500 W/m²·K)',
+                '[SURFACE] SURF_QUENCH_EXT (HTC = 12,500 W/m2.K)',
                 'accent'
               );
             } else if (id === 'bc-fixity') {
               addLog(
-                '>>> Highlighted boundary condition: BC_BASE_FIXITY (UY = 0.0)',
+                '[BC] BC_BASE_FIXITY (UY = 0.0)',
                 'success'
               );
             }
@@ -547,9 +540,7 @@ export default function App() {
             setCutaway((v) => {
               const next = !v;
               addLog(
-                `>>> Element Set SET_HEX8_CORE cutaway: ${
-                  next ? 'ENABLED' : 'DISABLED'
-                }`,
+                `[SET] SET_HEX8_CORE cutaway: ${next ? 'ON' : 'OFF'}`,
                 'accent'
               );
               return next;
@@ -558,7 +549,7 @@ export default function App() {
         />
 
         {/* Right Main 3D CAE Viewport */}
-        <div className="flex-1 h-full relative overflow-hidden bg-[#0d1017]">
+        <div className="flex-1 h-full relative overflow-hidden bg-[#181a1d]">
           <CaeViewport3D
             ref={viewportRef}
             modelId={modelId}
@@ -584,7 +575,7 @@ export default function App() {
             onSetPivot={(engPos) => {
               setNavTool('orbit');
               addLog(
-                `>>> Dynamic rotation pivot set to (${engPos[0].toFixed(
+                `[VIEW] Rotation pivot: (${engPos[0].toFixed(
                   1
                 )}, ${engPos[1].toFixed(1)}, ${engPos[2].toFixed(1)}) mm`,
                 'accent'
@@ -625,7 +616,7 @@ export default function App() {
               if (mode === 'nodes' || mode === 'elements') {
                 setProbeArmed(true);
               }
-              addLog(`>>> Probe query mode: ${mode.toUpperCase()}`, 'info');
+              addLog(`[PROBE] Mode: ${mode.toUpperCase()}`, 'info');
             }}
             onToggleProbeArmed={() => setProbeArmed((v) => !v)}
             onClearUserProbes={handleClearUserProbes}

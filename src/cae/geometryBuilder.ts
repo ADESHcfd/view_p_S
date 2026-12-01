@@ -349,11 +349,11 @@ export function buildBoundaryConditionGroup(modelId: ModelId): {
   const baseR = getBilletProfileRadius(-1.2, modelId);
   const coneGeo = new THREE.ConeGeometry(0.042, 0.11, 4);
   const coneMat = new THREE.MeshBasicMaterial({
-    color: 0x98c379,
+    color: 0x6b8f6c,
     wireframe: false,
   });
   const coneEdgeGeo = new THREE.EdgesGeometry(coneGeo);
-  const coneEdgeMat = new THREE.LineBasicMaterial({ color: 0x181a1f });
+  const coneEdgeMat = new THREE.LineBasicMaterial({ color: 0x1a1c1f });
 
   const nCones = 12;
   for (let i = 0; i < nCones; i++) {
@@ -374,7 +374,7 @@ export function buildBoundaryConditionGroup(modelId: ModelId): {
   shaftGeo.rotateZ(Math.PI / 2);
   const tipGeo = new THREE.ConeGeometry(0.025, 0.06, 8);
   tipGeo.rotateZ(Math.PI / 2);
-  const arrowMat = new THREE.MeshBasicMaterial({ color: 0x56b6c2 });
+  const arrowMat = new THREE.MeshBasicMaterial({ color: 0x5c8d94 });
 
   const rings = [-0.88, -0.45, 0.35, 0.78];
   rings.forEach((yVal, rIdx) => {
@@ -405,7 +405,7 @@ export function buildBoundaryConditionGroup(modelId: ModelId): {
     new THREE.Vector3(0, 1.55, 0),
   ]);
   const axisMat = new THREE.LineDashedMaterial({
-    color: 0xe06c75,
+    color: 0xa85f5f,
     dashSize: 0.09,
     gapSize: 0.045,
     transparent: true,

@@ -44,19 +44,16 @@ export const MessageLogPane: React.FC<MessageLogPaneProps> = ({
 
   return (
     <>
-      {/* 5. CAE TERMINAL / MESSAGE LOG PANE */}
+      {/* 5. CAE MESSAGE LOG PANE */}
       {open && (
-        <div className="h-24 bg-[#16181d] border-t border-[#2d3139] flex flex-col shrink-0 text-[10px] font-mono-cae select-text">
-          <div className="h-5 bg-[#21252b] border-b border-[#282c34] flex items-center justify-between px-2 text-[#7f848e] shrink-0 select-none">
+        <div className="h-24 bg-[#1c1e21] border-t border-[#141517] flex flex-col shrink-0 text-[10px] font-mono-cae select-text">
+          <div className="h-5 bg-[#25272a] border-b border-[#18191b] flex items-center justify-between px-2 text-[#92969f] shrink-0 select-none">
             <div className="flex items-center gap-2">
-              <span className="font-bold uppercase text-[9.5px] text-[#abb2bf]">
-                Message Area / Solver Diagnostics
-              </span>
-              <span className="text-[#98c379]">
-                • CALCULIX CCX SOLVER 2.21 READY
+              <span className="font-semibold text-[10px] text-[#d8dbe0]">
+                Message Log
               </span>
             </div>
-            <div className="flex items-center gap-2 text-[9px]">
+            <div className="flex items-center gap-2 text-[9.5px]">
               <button
                 className="hover:text-white"
                 type="button"
@@ -77,19 +74,19 @@ export const MessageLogPane: React.FC<MessageLogPaneProps> = ({
 
           <div
             ref={scrollRef}
-            className="flex-1 overflow-y-auto cae-scroll px-2 py-1 space-y-0.5 leading-tight text-[#828997]"
+            className="flex-1 overflow-y-auto cae-scroll px-2 py-1 space-y-0.5 leading-tight text-[#b8bcc4]"
           >
             {logs.map((entry) => (
               <div
                 key={entry.id}
                 className={
                   entry.tone === 'success'
-                    ? 'text-[#98c379]'
+                    ? 'text-[#c8ccd2]'
                     : entry.tone === 'accent'
-                    ? 'text-[#61afef]'
+                    ? 'text-[#93b0cc]'
                     : entry.tone === 'warn'
-                    ? 'text-[#e5c07b]'
-                    : 'text-[#828997]'
+                    ? 'text-[#c4ab74]'
+                    : 'text-[#a4a8b0]'
                 }
               >
                 {entry.text}
@@ -97,44 +94,44 @@ export const MessageLogPane: React.FC<MessageLogPaneProps> = ({
             ))}
           </div>
 
-          {/* Interactive CLI prompt */}
+          {/* Command input */}
           <form
             onSubmit={submitCommand}
-            className="h-5 border-t border-[#21252b] bg-[#13151a] flex items-center px-2 gap-1.5 shrink-0"
+            className="h-5 border-t border-[#2b2d30] bg-[#191b1e] flex items-center px-2 gap-1.5 shrink-0"
           >
-            <span className="text-[#61afef] font-bold">&gt;&gt;&gt;</span>
+            <span className="text-[#92969f]">Command:</span>
             <input
               type="text"
               value={cmdInput}
               onChange={(e) => setCmdInput(e.target.value)}
-              placeholder="ccx command (e.g. plot mises, slice on, frame 20, iso, help)..."
-              className="flex-1 bg-transparent text-[#abb2bf] placeholder-[#4b5263] text-[10px] outline-none font-mono-cae"
+              placeholder="plot nt11 | slice on | frame 20 | iso | help"
+              className="flex-1 bg-transparent text-[#d8dbe0] placeholder-[#5c6068] text-[10px] outline-none font-mono-cae"
             />
           </form>
         </div>
       )}
 
-      {/* 6. NATIVE WORKSTATION STATUS BAR */}
-      <div className="h-5 bg-[#1c1f26] border-t border-[#282c34] flex items-center justify-between px-2 text-[9.5px] font-mono-cae text-[#7f848e] shrink-0 select-none">
-        <div className="flex items-center gap-3 truncate">
-          <span className="text-[#98c379] font-semibold">READY</span>
+      {/* 6. WORKSTATION STATUS BAR */}
+      <div className="h-5 bg-[#25272a] border-t border-[#3e4147] flex items-center justify-between px-2 text-[9.5px] font-mono-cae text-[#92969f] shrink-0 select-none">
+        <div className="flex items-center gap-2.5 truncate">
+          <span className="text-[#c8ccd2] font-semibold">Ready</span>
           <span>|</span>
           <span>
-            <strong className="text-[#abb2bf]">Rotate:</strong> MB1
+            <strong className="text-[#c8ccd2]">Orbit:</strong> MB1
           </span>
           <span>
-            <strong className="text-[#abb2bf]">Pan:</strong> MB2 / MB3
+            <strong className="text-[#c8ccd2]">Pan:</strong> MB2 / MB3
           </span>
           <span>
-            <strong className="text-[#abb2bf]">Zoom:</strong> Wheel
+            <strong className="text-[#c8ccd2]">Zoom:</strong> Wheel
           </span>
           <span>
-            <strong className="text-[#abb2bf]">Probe:</strong> Shift+MB1
+            <strong className="text-[#c8ccd2]">Probe:</strong> Shift+MB1
           </span>
           {cursor.active && (
             <>
               <span>|</span>
-              <span className="text-[#61afef]">
+              <span className="text-[#d8dbe0]">
                 Node #{cursor.nodeId}: {cursor.scalarValue.toFixed(2)}{' '}
                 {fMeta.unit}
               </span>
@@ -143,22 +140,20 @@ export const MessageLogPane: React.FC<MessageLogPaneProps> = ({
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <span className="text-[#abb2bf]">
+          <span className="text-[#c8ccd2]">
             X: {cursor.active ? formatCoord(cursor.xMm) : '+0.000 mm'}
           </span>
-          <span className="text-[#abb2bf]">
+          <span className="text-[#c8ccd2]">
             Y: {cursor.active ? formatCoord(cursor.yMm) : '+0.000 mm'}
           </span>
-          <span className="text-[#abb2bf]">
+          <span className="text-[#c8ccd2]">
             Z: {cursor.active ? formatCoord(cursor.zMm) : '+120.000 mm'}
           </span>
           <span className="hidden md:inline">|</span>
-          <span className="hidden md:inline">
-            UNITS: SI (mm, N, s, °C, MPa)
-          </span>
+          <span className="hidden md:inline">Units: SI (mm, N, s, C, MPa)</span>
           <span className="hidden sm:inline">|</span>
-          <span className="hidden sm:inline text-[#61afef]">
-            CalculiX Core v2.21
+          <span className="hidden sm:inline text-[#92969f]">
+            Salty Core 2.21
           </span>
         </div>
       </div>

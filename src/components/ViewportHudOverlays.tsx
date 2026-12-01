@@ -1,5 +1,13 @@
 import React, { useMemo } from 'react';
 import {
+  Download,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  Trash2,
+} from 'lucide-react';
+import {
   COLOR_PALETTES,
   evaluateFieldNormalized,
   FIELD_METADATA,
@@ -75,7 +83,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
   const palette = COLOR_PALETTES[colorMap];
   const ticks = useMemo(() => getLegendTicks(fieldMeta), [fieldMeta]);
 
-  // Compute Path Plot curve along axial centerline (r = 0 and outer surface r = R)
+  // Compute Path Plot curve along axial centerline
   const pathPlotSvg = useMemo(() => {
     if (probeMode !== 'path') return null;
     const w = 230;
@@ -117,12 +125,12 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
     }
 
     return (
-      <div className="absolute bottom-11 right-2 z-10 bg-[#181a1f]/95 border border-[#3b4252] p-2 w-60 font-mono-cae text-[9px] text-[#abb2bf] shadow-lg">
-        <div className="flex items-center justify-between border-b border-[#282c34] pb-1 mb-1">
-          <span className="font-bold text-[#61afef]">
-            PATH PLOT: AXIAL Z (-120..+120 mm)
+      <div className="absolute bottom-11 right-2 z-10 bg-[#202225] border border-[#484b52] p-2 w-60 font-mono-cae text-[9px] text-[#c8ccd2]">
+        <div className="flex items-center justify-between border-b border-[#34373d] pb-1 mb-1">
+          <span className="font-semibold text-[#e6e8ec]">
+            Path Plot: Axial Z (-120..+120 mm)
           </span>
-          <span className="text-[#7f848e]">{fieldMeta.unit}</span>
+          <span className="text-[#92969f]">{fieldMeta.unit}</span>
         </div>
         <svg width={w} height={h} className="block">
           <line
@@ -130,7 +138,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
             y1={padT}
             x2={padL}
             y2={padT + plotH}
-            stroke="#3b4252"
+            stroke="#484b52"
             strokeWidth="1"
           />
           <line
@@ -138,41 +146,41 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
             y1={padT + plotH}
             x2={padL + plotW}
             y2={padT + plotH}
-            stroke="#3b4252"
+            stroke="#484b52"
             strokeWidth="1"
           />
           <polyline
             fill="none"
-            stroke="#e06c75"
+            stroke="#a86464"
             strokeWidth="1.5"
             points={corePts.join(' ')}
           />
           <polyline
             fill="none"
-            stroke="#56b6c2"
+            stroke="#6b9499"
             strokeWidth="1.3"
             strokeDasharray="3 2"
             points={surfPts.join(' ')}
           />
-          <text x={2} y={padT + 6} fill="#e06c75" fontSize="8">
+          <text x={2} y={padT + 6} fill="#c8ccd2" fontSize="8">
             {fieldMeta.max.toFixed(0)}
           </text>
-          <text x={2} y={padT + plotH} fill="#61afef" fontSize="8">
+          <text x={2} y={padT + plotH} fill="#c8ccd2" fontSize="8">
             {fieldMeta.min.toFixed(0)}
           </text>
-          <text x={padL} y={h - 4} fill="#7f848e" fontSize="7.5">
+          <text x={padL} y={h - 4} fill="#92969f" fontSize="7.5">
             -120mm
           </text>
-          <text x={padL + plotW * 0.44} y={h - 4} fill="#7f848e" fontSize="7.5">
+          <text x={padL + plotW * 0.44} y={h - 4} fill="#92969f" fontSize="7.5">
             R5
           </text>
-          <text x={padL + plotW - 28} y={h - 4} fill="#7f848e" fontSize="7.5">
+          <text x={padL + plotW - 28} y={h - 4} fill="#92969f" fontSize="7.5">
             +120mm
           </text>
         </svg>
-        <div className="flex items-center justify-between text-[8px] pt-0.5 text-[#7f848e]">
-          <span className="text-[#e06c75]">━ Core Axis</span>
-          <span className="text-[#56b6c2]">┈ Outer Skin</span>
+        <div className="flex items-center justify-between text-[8px] pt-0.5 text-[#92969f]">
+          <span className="text-[#c89696]">-- Core Axis</span>
+          <span className="text-[#92b5ba]">.. Outer Skin</span>
           <span>t = {currentTime.toFixed(2)}s</span>
         </div>
       </div>
@@ -181,9 +189,9 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
 
   return (
     <>
-      {/* VIEWPORT TOP-LEFT DIAGNOSTIC WATERMARK */}
-      <div className="absolute top-2 left-2 z-10 font-mono-cae text-[10px] text-[#828997] leading-tight select-none pointer-events-none bg-[#181a1f]/85 p-2 border border-[#282c34]">
-        <div className="text-[#abb2bf] font-bold text-[11px] mb-0.5">
+      {/* VIEWPORT TOP-LEFT DIAGNOSTIC OVERLAY */}
+      <div className="absolute top-2 left-2 z-10 font-mono-cae text-[10px] text-[#a4a8b0] leading-snug select-none pointer-events-none bg-[#202225]/92 p-2 border border-[#484b52]">
+        <div className="text-[#e6e8ec] font-semibold text-[11px] mb-0.5">
           Salty Viewport
         </div>
         <div>ODB: {spec.fileName}</div>
@@ -196,19 +204,19 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
           {deformScale <= 1.001 ? '(Undistorted Mesh)' : '(Exaggerated Strain)'}
         </div>
         <div>
-          Active Elems: {spec.elementsCount.toLocaleString()} (C3D8R) | Nodes:{' '}
+          Elements: {spec.elementsCount.toLocaleString()} (C3D8R) | Nodes:{' '}
           {spec.nodesCount.toLocaleString()}
         </div>
       </div>
 
       {/* VIEWPORT TOP-RIGHT CAD NAVIGATION CUBE */}
       <div className="absolute top-2 right-48 z-10 select-none">
-        <div className="w-16 h-16 relative bg-[#1e222b]/85 border border-[#3b4252] shadow flex flex-col items-center justify-center font-mono-cae text-[9px] text-[#abb2bf]">
+        <div className="w-16 h-16 relative bg-[#25272a] qt-raised flex flex-col items-center justify-center font-mono-cae text-[9px] text-[#c8ccd2]">
           <button
             type="button"
             onClick={() => onCameraPreset('TOP')}
             title="Top View (+Z)"
-            className="absolute top-0 inset-x-3 text-[8px] text-[#61afef] font-bold hover:text-white cursor-pointer"
+            className="absolute top-0 inset-x-3 text-[8px] text-[#7aa0c4] font-semibold hover:text-white cursor-pointer"
           >
             +Z (TOP)
           </button>
@@ -216,7 +224,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
             type="button"
             onClick={() => onCameraPreset('BOTTOM')}
             title="Bottom View (-Z)"
-            className="absolute bottom-0 inset-x-3 text-[8px] text-[#7f848e] hover:text-white cursor-pointer"
+            className="absolute bottom-0 inset-x-3 text-[8px] text-[#92969f] hover:text-white cursor-pointer"
           >
             -Z (BOT)
           </button>
@@ -224,7 +232,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
             type="button"
             onClick={() => onCameraPreset('FRONT')}
             title="Front View"
-            className="absolute left-0.5 text-[8px] text-[#98c379] hover:text-white cursor-pointer"
+            className="absolute left-0.5 text-[8px] text-[#739174] hover:text-white cursor-pointer"
           >
             -X
           </button>
@@ -232,7 +240,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
             type="button"
             onClick={() => onCameraPreset('RIGHT')}
             title="Right View (+X)"
-            className="absolute right-0.5 text-[8px] text-[#e06c75] hover:text-white cursor-pointer"
+            className="absolute right-0.5 text-[8px] text-[#a86464] hover:text-white cursor-pointer"
           >
             +X
           </button>
@@ -240,17 +248,17 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
             type="button"
             onClick={() => onCameraPreset('ISO')}
             title="Isometric View (1,1,1)"
-            className="font-bold text-[10px] text-white hover:text-[#61afef] px-1.5 py-0.5 cursor-pointer"
+            className="font-semibold text-[10px] text-[#e6e8ec] hover:text-white px-1.5 py-0.5 cursor-pointer"
           >
             ISO
           </button>
         </div>
       </div>
 
-      {/* AUTHENTIC CAE FRINGE / COLORBAR LEGEND */}
+      {/* CAE FRINGE / COLORBAR LEGEND */}
       {showContour && (
-        <div className="absolute top-2 right-2 z-10 select-none bg-[#181a1f]/90 border border-[#3b4252] p-2 w-44 font-mono-cae text-[9.5px] shadow-lg pointer-events-auto">
-          <div className="flex items-center justify-between font-bold text-[10.5px] text-[#abb2bf] tracking-wide border-b border-[#282c34] pb-1 mb-1.5">
+        <div className="absolute top-2 right-2 z-10 select-none bg-[#202225] border border-[#484b52] p-2 w-44 font-mono-cae text-[9.5px] pointer-events-auto">
+          <div className="flex items-center justify-between font-semibold text-[10.5px] text-[#e6e8ec] border-b border-[#34373d] pb-1 mb-1.5">
             <span>
               {fieldMeta.shortName},{' '}
               {fieldMeta.id === 'NT11' ? 'Temp' : fieldMeta.id} [{fieldMeta.unit}]
@@ -259,9 +267,9 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
               type="button"
               onClick={onCycleColorMap}
               title="Cycle Spectrum Palette"
-              className="text-[8.5px] text-[#61afef] hover:text-white font-normal"
+              className="text-[8.5px] text-[#92969f] hover:text-white font-normal"
             >
-              PAL
+              [PAL]
             </button>
           </div>
           <div className="flex gap-2">
@@ -270,13 +278,13 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
               type="button"
               onClick={onToggleDiscreteBands}
               title="Click to toggle 9-Band Discrete vs Smooth Gradient"
-              className="w-5 h-64 flex flex-col border border-[#000] shrink-0 overflow-hidden cursor-pointer"
+              className="w-5 h-64 flex flex-col border border-[#141517] shrink-0 overflow-hidden cursor-pointer"
             >
               {discreteBands ? (
                 palette.bandsTopToBottom.map((hex, i) => (
                   <div
                     key={hex + i}
-                    className="flex-1 w-full border-b border-[#181a1f] last:border-b-0"
+                    className="flex-1 w-full border-b border-[#18191b] last:border-b-0"
                     style={{ backgroundColor: hex }}
                   />
                 ))
@@ -291,24 +299,16 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 />
               )}
             </button>
-            {/* Exact Scientific Notation Ticks */}
-            <div className="flex flex-col justify-between py-0.5 text-[#d1d5db] font-mono-cae text-[9px] leading-none">
+            {/* Scientific Notation Ticks */}
+            <div className="flex flex-col justify-between py-0.5 text-[#d8dbe0] font-mono-cae text-[9px] leading-none">
               {ticks.map((tick, idx) => (
                 <div key={idx} className="flex items-center gap-1">
-                  <span className="text-[#5c6370]">—</span>
+                  <span className="text-[#787c85]">-</span>
                   <span
                     className={
-                      idx === 0
-                        ? 'text-[#ef4444] font-bold'
-                        : idx === 2
-                        ? 'text-[#f59e0b]'
-                        : idx === 4
-                        ? 'text-[#84cc16]'
-                        : idx === 6
-                        ? 'text-[#06b6d4]'
-                        : idx === 8
-                        ? 'text-[#3b82f6] font-bold'
-                        : ''
+                      idx === 0 || idx === 8
+                        ? 'text-[#e6e8ec] font-semibold'
+                        : 'text-[#b8bcc4]'
                     }
                   >
                     {tick}
@@ -317,21 +317,21 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
               ))}
             </div>
           </div>
-          <div className="mt-2 pt-1.5 border-t border-[#282c34] text-[8.5px] text-[#7f848e] space-y-0.5">
+          <div className="mt-2 pt-1.5 border-t border-[#34373d] text-[8.5px] text-[#92969f] space-y-0.5">
             <div className="flex justify-between">
               <span>{fieldMeta.minLabel}:</span>
-              <span className="text-[#61afef]">
+              <span className="text-[#d8dbe0]">
                 +{fieldMeta.min.toFixed(1)} {fieldMeta.unit}
               </span>
             </div>
             <div className="flex justify-between">
               <span>{fieldMeta.maxLabel}:</span>
-              <span className="text-[#e06c75]">
+              <span className="text-[#d8dbe0]">
                 +{fieldMeta.max.toFixed(1)} {fieldMeta.unit}
               </span>
             </div>
-            <div className="text-[#5c6370] text-[8px] pt-0.5">
-              Spectrum:{' '}
+            <div className="text-[#787c85] text-[8px] pt-0.5">
+              Palette:{' '}
               {discreteBands
                 ? palette.name
                 : palette.name.replace('9-band', 'Continuous')}
@@ -340,7 +340,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
         </div>
       )}
 
-      {/* VIEWPORT HIGH-PRECISION LEADER LINE PROBES (Live 3D-Projected SVG) */}
+      {/* LEADER LINE PROBES */}
       <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
         <svg
           ref={(el) => {
@@ -351,9 +351,9 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
           xmlns="http://www.w3.org/2000/svg"
         >
           {/* Axis of rotational symmetry label */}
-          <g id="cae-axis-callout" opacity={showCsys ? '0.92' : '0'}>
+          <g id="cae-axis-callout" opacity={showCsys ? '0.9' : '0'}>
             <line
-              stroke="#e06c75"
+              stroke="#a86464"
               strokeDasharray="5 3"
               strokeWidth="1.1"
               x1="500"
@@ -362,18 +362,18 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
               y2="140"
             />
             <rect
-              fill="#181a1f"
-              fillOpacity="0.92"
+              fill="#202225"
+              fillOpacity="0.95"
               height="16"
-              stroke="#e06c75"
-              strokeWidth="0.8"
-              width="132"
-              x="434"
+              stroke="#686c75"
+              strokeWidth="0.9"
+              width="136"
+              x="432"
               y="40"
             />
             <text
-              fill="#e06c75"
-              fontFamily="JetBrains Mono, monospace"
+              fill="#d8dbe0"
+              fontFamily="Consolas, 'Courier New', monospace"
               fontSize="8.5"
               fontWeight="bold"
               textAnchor="middle"
@@ -386,7 +386,6 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
 
           {/* Active Probes */}
           {probes.map((probe) => {
-            // Dynamically format live scalar value on default Node 104 when time/field changes
             let dynamicSub = probe.sublabel;
             if (probe.id === 'probe-node-104') {
               const liveNorm = evaluateFieldNormalized(
@@ -400,11 +399,10 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
               const val = scalarFromNormalized(liveNorm, fieldId);
               dynamicSub = `${fieldMeta.shortName} = ${val.toFixed(1)} ${
                 fieldMeta.unit
-              } (${timeNorm < 0.1 ? 'SOLVUS' : 'QUENCHING'})`;
+              } (${timeNorm < 0.1 ? 'Solvus' : 'Quenching'})`;
             }
 
-            const visible =
-              showNodeIds || probe.id.startsWith('probe-user-');
+            const visible = showNodeIds || probe.id.startsWith('probe-user-');
 
             return (
               <g
@@ -415,30 +413,30 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 <circle
                   cx="0"
                   cy="0"
-                  fill="#ffffff"
-                  r="2.6"
+                  fill="#e6e8ec"
+                  r="2.4"
                   stroke={probe.color}
-                  strokeWidth="1.5"
+                  strokeWidth="1.4"
                 />
                 <polyline
                   fill="none"
                   points="0,0 10,10 20,10"
-                  stroke={probe.color}
+                  stroke="#7e848e"
                   strokeWidth="1"
                 />
                 <rect
-                  fill="#181a1f"
-                  fillOpacity="0.95"
+                  fill="#202225"
+                  fillOpacity="0.96"
                   height={probe.detail ? 38 : probe.kind === 'bc' ? 20 : 32}
-                  stroke={probe.color}
+                  stroke="#565a63"
                   strokeWidth="1"
                   width={probe.kind === 'bc' ? 186 : probe.detail ? 268 : 232}
                   x="0"
                   y="0"
                 />
                 <text
-                  fill={probe.kind === 'bc' ? '#98c379' : '#abb2bf'}
-                  fontFamily="JetBrains Mono, monospace"
+                  fill="#e6e8ec"
+                  fontFamily="Consolas, 'Courier New', monospace"
                   fontSize="9"
                   fontWeight="bold"
                   x="0"
@@ -448,8 +446,8 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 </text>
                 {probe.kind !== 'bc' && (
                   <text
-                    fill={probe.color}
-                    fontFamily="JetBrains Mono, monospace"
+                    fill="#c8ccd2"
+                    fontFamily="Consolas, 'Courier New', monospace"
                     fontSize="8.5"
                     x="0"
                     y="0"
@@ -459,8 +457,8 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 )}
                 {probe.detail && (
                   <text
-                    fill="#9da5b4"
-                    fontFamily="JetBrains Mono, monospace"
+                    fill="#92969f"
+                    fontFamily="Consolas, 'Courier New', monospace"
                     fontSize="8"
                     x="0"
                     y="0"
@@ -474,9 +472,9 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
         </svg>
       </div>
 
-      {/* VIEWPORT BOTTOM-LEFT NATIVE 3D COORDINATE AXIS TRIAD (Live Rotating CSYS) */}
+      {/* VIEWPORT BOTTOM-LEFT 3D COORDINATE AXIS TRIAD */}
       {showCsys && (
-        <div className="absolute bottom-2 left-2 z-10 select-none bg-[#181a1f]/85 border border-[#3b4252] p-1.5 font-mono-cae text-[9px]">
+        <div className="absolute bottom-2 left-2 z-10 select-none bg-[#202225] border border-[#484b52] p-1.5 font-mono-cae text-[9px]">
           <svg
             ref={(el) => {
               overlayRefs.current.csysSvg = el;
@@ -488,7 +486,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
           >
             <g id="csys-z">
               <line
-                stroke="#61afef"
+                stroke="#6e8ead"
                 strokeWidth="2"
                 x1="34"
                 y1="36"
@@ -496,8 +494,8 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 y2="12"
               />
               <text
-                fill="#61afef"
-                fontFamily="JetBrains Mono, monospace"
+                fill="#8aa7c4"
+                fontFamily="Consolas, monospace"
                 fontSize="9"
                 fontWeight="bold"
                 x="34"
@@ -509,7 +507,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
             </g>
             <g id="csys-x">
               <line
-                stroke="#e06c75"
+                stroke="#a86464"
                 strokeWidth="2"
                 x1="34"
                 y1="36"
@@ -517,8 +515,8 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 y2="48"
               />
               <text
-                fill="#e06c75"
-                fontFamily="JetBrains Mono, monospace"
+                fill="#c28080"
+                fontFamily="Consolas, monospace"
                 fontSize="9"
                 fontWeight="bold"
                 x="60"
@@ -530,7 +528,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
             </g>
             <g id="csys-y">
               <line
-                stroke="#98c379"
+                stroke="#739174"
                 strokeWidth="2"
                 x1="34"
                 y1="36"
@@ -538,8 +536,8 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 y2="48"
               />
               <text
-                fill="#98c379"
-                fontFamily="JetBrains Mono, monospace"
+                fill="#8dab8e"
+                fontFamily="Consolas, monospace"
                 fontSize="9"
                 fontWeight="bold"
                 x="8"
@@ -549,16 +547,17 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 Y
               </text>
             </g>
-            <circle
-              cx="34"
-              cy="36"
-              fill="#ffffff"
-              r="2.4"
-              stroke="#3b4252"
+            <rect
+              x="31.5"
+              y="33.5"
+              width="5"
+              height="5"
+              fill="#d8dbe0"
+              stroke="#484b52"
               strokeWidth="1"
             />
           </svg>
-          <div className="text-center text-[#7f848e] text-[8px] pt-0.5 border-t border-[#282c34]">
+          <div className="text-center text-[#92969f] text-[8px] pt-0.5 border-t border-[#34373d]">
             GLOBAL CSYS
           </div>
         </div>
@@ -567,45 +566,42 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
       {/* Optional Axial Path Plot Mini-Chart */}
       {pathPlotSvg}
 
-      {/* VIEWPORT BOTTOM-RIGHT INTERACTIVE PROBE & STEP CONTROL PALETTE */}
-      <div className="absolute bottom-2 right-2 z-10 select-none flex items-center gap-1.5 bg-[#181a1f]/90 border border-[#3b4252] px-2 py-1 text-[10px] font-mono-cae text-[#abb2bf]">
-        {/* Transient Step Controls */}
+      {/* VIEWPORT BOTTOM-RIGHT PROBE & STEP CONTROL PALETTE */}
+      <div className="absolute bottom-2 right-2 z-10 select-none flex items-center gap-1 bg-[#25272a] qt-raised px-2 py-1 text-[10px] font-mono-cae text-[#c8ccd2]">
         <button
           type="button"
           onClick={() => onStepFrame(-1)}
           title="Previous Frame"
-          className="p-0.5 hover:bg-[#282c34] text-[#abb2bf]"
+          className="p-0.5 hover:bg-[#34373d] text-[#c8ccd2]"
         >
-          <span className="material-symbols-outlined text-[13px]">
-            skip_previous
-          </span>
+          <SkipBack size={12} strokeWidth={1.7} />
         </button>
         <button
           type="button"
           onClick={onTogglePlay}
           title={isPlaying ? 'Pause Transient Quench' : 'Play Transient Quench'}
-          className={`p-0.5 hover:bg-[#282c34] ${
-            isPlaying ? 'text-[#98c379]' : 'text-[#abb2bf]'
+          className={`p-0.5 hover:bg-[#34373d] ${
+            isPlaying ? 'text-[#8dab8e]' : 'text-[#c8ccd2]'
           }`}
         >
-          <span className="material-symbols-outlined text-[13px]">
-            {isPlaying ? 'pause' : 'play_arrow'}
-          </span>
+          {isPlaying ? (
+            <Pause size={12} strokeWidth={1.8} />
+          ) : (
+            <Play size={12} strokeWidth={1.8} />
+          )}
         </button>
         <button
           type="button"
           onClick={() => onStepFrame(1)}
           title="Next Frame"
-          className="p-0.5 hover:bg-[#282c34] text-[#abb2bf]"
+          className="p-0.5 hover:bg-[#34373d] text-[#c8ccd2]"
         >
-          <span className="material-symbols-outlined text-[13px]">
-            skip_next
-          </span>
+          <SkipForward size={12} strokeWidth={1.7} />
         </button>
 
-        <div className="h-3 w-[1px] bg-[#3b4252] mx-0.5" />
+        <div className="h-3 w-[1px] bg-[#484b52] mx-1" />
 
-        <span className="text-[#5c6370]">Probe:</span>
+        <span className="text-[#8a8e97]">Probe:</span>
         {(
           [
             { id: 'nodes', label: 'Nodes' },
@@ -619,10 +615,10 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
               key={m.id}
               type="button"
               onClick={() => onSelectProbeMode(m.id)}
-              className={`px-1.5 py-0.5 whitespace-nowrap border ${
+              className={`px-1.5 py-0.5 whitespace-nowrap ${
                 active
-                  ? 'bg-[#282c34] text-[#61afef] border-[#3b4252]'
-                  : 'border-transparent hover:bg-[#282c34] text-[#abb2bf]'
+                  ? 'bg-[#1c1e21] qt-inset text-[#e6e8ec]'
+                  : 'border border-transparent hover:bg-[#34373d] text-[#c8ccd2]'
               }`}
             >
               {m.label}
@@ -634,36 +630,32 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
           type="button"
           onClick={onToggleProbeArmed}
           title="Click to arm single-click 3D probing (or hold Shift+Click)"
-          className={`px-1.5 py-0.5 border whitespace-nowrap ${
+          className={`px-1.5 py-0.5 whitespace-nowrap ${
             probeArmed
-              ? 'bg-[#2b579a] border-[#61afef] text-white'
-              : 'bg-[#181a1f] border-[#3b4252] text-[#7f848e] hover:text-white'
+              ? 'bg-[#38557a] qt-inset text-white'
+              : 'bg-[#2b2d30] qt-raised text-[#a4a8b0] hover:text-white'
           }`}
         >
           {probeArmed ? 'Pick: ON' : 'Pick'}
         </button>
 
-        <div className="h-3 w-[1px] bg-[#3b4252] mx-0.5" />
+        <div className="h-3 w-[1px] bg-[#484b52] mx-0.5" />
 
         <button
-          className="p-1 hover:bg-[#282c34] text-[#abb2bf]"
+          className="p-1 hover:bg-[#34373d] text-[#c8ccd2]"
           title="Clear User Probes"
           type="button"
           onClick={onClearUserProbes}
         >
-          <span className="material-symbols-outlined text-[12px]">
-            delete_sweep
-          </span>
+          <Trash2 size={12} strokeWidth={1.6} />
         </button>
         <button
-          className="p-1 hover:bg-[#282c34] text-[#abb2bf]"
+          className="p-1 hover:bg-[#34373d] text-[#c8ccd2]"
           title="Export CSV Query"
           type="button"
           onClick={onExportCsv}
         >
-          <span className="material-symbols-outlined text-[12px]">
-            download
-          </span>
+          <Download size={12} strokeWidth={1.6} />
         </button>
       </div>
     </>

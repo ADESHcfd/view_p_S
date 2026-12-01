@@ -230,8 +230,22 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
       container.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0d1017);
-      scene.fog = new THREE.FogExp2(0x0d1017, 0.032);
+      const bgCanvas = document.createElement('canvas');
+      bgCanvas.width = 2;
+      bgCanvas.height = 128;
+      const bgCtx = bgCanvas.getContext('2d');
+      if (bgCtx) {
+        const grad = bgCtx.createLinearGradient(0, 0, 0, 128);
+        grad.addColorStop(0, '#31353b');
+        grad.addColorStop(0.55, '#23262b');
+        grad.addColorStop(1, '#181a1d');
+        bgCtx.fillStyle = grad;
+        bgCtx.fillRect(0, 0, 2, 128);
+      }
+      const bgTex = new THREE.CanvasTexture(bgCanvas);
+      bgTex.colorSpace = THREE.SRGBColorSpace;
+      scene.background = bgTex;
+      scene.fog = new THREE.FogExp2(0x23262b, 0.02);
 
       // Studio environment reflections
       const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -286,16 +300,16 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
       }
       scene.add(keyLight);
 
-      const rimLight = new THREE.DirectionalLight(0x61afef, 0.65);
+      const rimLight = new THREE.DirectionalLight(0x8ea3b8, 0.55);
       rimLight.position.set(-3.2, 2.0, -3.5);
       scene.add(rimLight);
 
       // Subtle reference floor grid below base fixity plane
-      const gridHelper = new THREE.GridHelper(5.0, 20, 0x262d3d, 0x171b26);
+      const gridHelper = new THREE.GridHelper(5.0, 20, 0x3a3e45, 0x2a2d33);
       gridHelper.position.y = -1.32;
       const gridMat = gridHelper.material as THREE.Material;
       gridMat.transparent = true;
-      gridMat.opacity = 0.55;
+      gridMat.opacity = 0.5;
       scene.add(gridHelper);
 
       // Build initial geometry & BC glyphs
@@ -363,15 +377,15 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
 
           vec3 caeRainbow(float t) {
             vec3 cols[9];
-            cols[0] = vec3(0.114, 0.306, 0.847); // #1d4ed8
-            cols[1] = vec3(0.231, 0.510, 0.965); // #3b82f6
-            cols[2] = vec3(0.024, 0.714, 0.831); // #06b6d4
-            cols[3] = vec3(0.063, 0.725, 0.506); // #10b981
-            cols[4] = vec3(0.518, 0.800, 0.086); // #84cc16
-            cols[5] = vec3(0.918, 0.702, 0.031); // #eab308
-            cols[6] = vec3(0.961, 0.620, 0.043); // #f59e0b
-            cols[7] = vec3(0.976, 0.451, 0.086); // #f97316
-            cols[8] = vec3(0.937, 0.267, 0.267); // #ef4444
+            cols[0] = vec3(0.137, 0.278, 0.541); // #23478a
+            cols[1] = vec3(0.204, 0.416, 0.651); // #346aa6
+            cols[2] = vec3(0.247, 0.561, 0.612); // #3f8f9c
+            cols[3] = vec3(0.298, 0.612, 0.471); // #4c9c78
+            cols[4] = vec3(0.459, 0.639, 0.322); // #75a352
+            cols[5] = vec3(0.710, 0.651, 0.259); // #b5a642
+            cols[6] = vec3(0.788, 0.522, 0.212); // #c98536
+            cols[7] = vec3(0.769, 0.365, 0.192); // #c45d31
+            cols[8] = vec3(0.678, 0.220, 0.220); // #ad3838
             float scaled = clamp(t, 0.0, 0.9999) * 8.0;
             int idx = int(floor(scaled));
             float frac = fract(scaled);
@@ -394,15 +408,15 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
 
           vec3 caeViridis(float t) {
             vec3 cols[9];
-            cols[0] = vec3(0.267, 0.004, 0.329);
-            cols[1] = vec3(0.243, 0.286, 0.537);
-            cols[2] = vec3(0.192, 0.408, 0.557);
-            cols[3] = vec3(0.149, 0.510, 0.557);
-            cols[4] = vec3(0.122, 0.620, 0.537);
-            cols[5] = vec3(0.208, 0.718, 0.475);
-            cols[6] = vec3(0.431, 0.808, 0.345);
-            cols[7] = vec3(0.710, 0.871, 0.169);
-            cols[8] = vec3(0.992, 0.906, 0.145);
+            cols[0] = vec3(0.220, 0.165, 0.329);
+            cols[1] = vec3(0.227, 0.255, 0.400);
+            cols[2] = vec3(0.224, 0.333, 0.431);
+            cols[3] = vec3(0.220, 0.412, 0.439);
+            cols[4] = vec3(0.239, 0.486, 0.427);
+            cols[5] = vec3(0.322, 0.561, 0.400);
+            cols[6] = vec3(0.455, 0.631, 0.341);
+            cols[7] = vec3(0.620, 0.702, 0.286);
+            cols[8] = vec3(0.788, 0.749, 0.294);
             float s = clamp(t, 0.0, 0.9999);
             if (uDiscreteBands > 0.5) {
               int bIdx = int(clamp(floor(s * 9.0), 0.0, 8.0));
@@ -422,15 +436,15 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
 
           vec3 caeInferno(float t) {
             vec3 cols[9];
-            cols[0] = vec3(0.106, 0.047, 0.255);
-            cols[1] = vec3(0.290, 0.047, 0.420);
-            cols[2] = vec3(0.471, 0.110, 0.427);
-            cols[3] = vec3(0.647, 0.173, 0.376);
-            cols[4] = vec3(0.812, 0.267, 0.275);
-            cols[5] = vec3(0.929, 0.412, 0.145);
-            cols[6] = vec3(0.984, 0.608, 0.024);
-            cols[7] = vec3(0.969, 0.820, 0.239);
-            cols[8] = vec3(0.988, 1.000, 0.643);
+            cols[0] = vec3(0.141, 0.078, 0.212);
+            cols[1] = vec3(0.255, 0.114, 0.278);
+            cols[2] = vec3(0.369, 0.153, 0.310);
+            cols[3] = vec3(0.490, 0.196, 0.302);
+            cols[4] = vec3(0.612, 0.259, 0.259);
+            cols[5] = vec3(0.710, 0.373, 0.220);
+            cols[6] = vec3(0.769, 0.529, 0.231);
+            cols[7] = vec3(0.812, 0.690, 0.333);
+            cols[8] = vec3(0.851, 0.812, 0.510);
             float s = clamp(t, 0.0, 0.9999);
             if (uDiscreteBands > 0.5) {
               int bIdx = int(clamp(floor(s * 9.0), 0.0, 8.0));
@@ -453,16 +467,16 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
             `
             #include <color_fragment>
             if (uHiddenMode > 0.5) {
-              diffuseColor.rgb = vec3(0.015, 0.020, 0.032);
+              diffuseColor.rgb = vec3(0.03, 0.032, 0.038);
             } else if (uShowContour > 0.5) {
               vec3 mapped = uColorMap == 1 ? caeViridis(vScalar) : (uColorMap == 2 ? caeInferno(vScalar) : caeRainbow(vScalar));
               diffuseColor.rgb = mapped;
             } else {
               // Machined Inconel steel
-              diffuseColor.rgb = pow(vec3(0.45, 0.49, 0.55), vec3(2.2));
+              diffuseColor.rgb = pow(vec3(0.47, 0.49, 0.52), vec3(2.2));
             }
             if (uHighlightZone > 0.5 && abs(vZone - uHighlightZone) < 0.25) {
-              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.25, 0.85, 0.95), 0.42);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.65, 0.72), 0.35);
             }
             `
           );
@@ -504,9 +518,9 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
 
       // Feature Edges for Hidden Lines mode
       const featureEdgeMat = new THREE.LineBasicMaterial({
-        color: 0x61afef,
+        color: 0x8a9eb3,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.85,
       });
       const featureLines = new THREE.LineSegments(
         builtData.featureEdgesGeometry,
@@ -884,8 +898,8 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
         if (p.renderMode === 'wireframe') {
           solidMesh.visible = false;
           wireLines.visible = true;
-          wireMaterial.color.setHex(0x61afef);
-          wireMaterial.opacity = 0.85;
+          wireMaterial.color.setHex(0x8a9eb3);
+          wireMaterial.opacity = 0.82;
           featureLines.visible = false;
         } else if (p.renderMode === 'hidden') {
           solidMesh.visible = true;
@@ -1076,7 +1090,7 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
 
         const kind = p.probeMode === 'elements' ? 'element' : 'node';
         const color =
-          norm > 0.72 ? '#e06c75' : norm > 0.4 ? '#e5c07b' : '#61afef';
+          norm > 0.72 ? '#a86464' : norm > 0.4 ? '#b59a5c' : '#6e8ead';
 
         p.onAddProbe({
           id: `probe-user-${Date.now()}-${Math.floor(Math.random() * 999)}`,
@@ -1165,6 +1179,7 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
         featureEdgeMat.dispose();
         bcAssets.dispose();
         envTex.dispose();
+        bgTex.dispose();
         renderer.dispose();
         if (renderer.domElement.parentNode === container) {
           container.removeChild(renderer.domElement);
