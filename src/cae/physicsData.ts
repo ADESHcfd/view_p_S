@@ -403,3 +403,88 @@ export function getDefaultProbes(modelId: ModelId): ProbeCallout[] {
     },
   ];
 }
+
+export interface AlloyProperties {
+  alloy: string;
+  densityKgM3: number;
+  solvusTempC: number;
+  modulusGpa: number;
+  poisson: number;
+  yieldMpa: number;
+  expansionPerK: string;
+  conductivityWmK: number;
+  specificHeatJKgK: number;
+  diffusivityMm2s: number;
+  emissivity: number;
+  jmakK0: string;
+  avramiN: number;
+  activationEnergyKjMol: number;
+  htcCoeffWm2K: number;
+  wettedAreaMm2: number;
+  quadFaces: number;
+  constrainedNodes: number;
+}
+
+export const MODEL_MATERIAL_PROPS: Record<ModelId, AlloyProperties> = {
+  billet: {
+    alloy: 'Inconel 718',
+    densityKgM3: 8190,
+    solvusTempC: 594.0,
+    modulusGpa: 205.0,
+    poisson: 0.295,
+    yieldMpa: 1035,
+    expansionPerK: '13.0E-06',
+    conductivityWmK: 14.8,
+    specificHeatJKgK: 435,
+    diffusivityMm2s: 4.15,
+    emissivity: 0.68,
+    jmakK0: '2.18E+05 s-1',
+    avramiN: 1.42,
+    activationEnergyKjMol: 298,
+    htcCoeffWm2K: 12500,
+    wettedAreaMm2: 54280,
+    quadFaces: 18420,
+    constrainedNodes: 2840,
+  },
+  flange: {
+    alloy: 'AISI 4340',
+    densityKgM3: 7850,
+    solvusTempC: 540.0,
+    modulusGpa: 207.0,
+    poisson: 0.29,
+    yieldMpa: 860,
+    expansionPerK: '12.3E-06',
+    conductivityWmK: 44.5,
+    specificHeatJKgK: 475,
+    diffusivityMm2s: 11.93,
+    emissivity: 0.72,
+    jmakK0: '1.64E+05 s-1',
+    avramiN: 1.28,
+    activationEnergyKjMol: 264,
+    htcCoeffWm2K: 9800,
+    wettedAreaMm2: 61450,
+    quadFaces: 15210,
+    constrainedNodes: 3120,
+  },
+  nozzle: {
+    alloy: 'Ti-6Al-4V',
+    densityKgM3: 4430,
+    solvusTempC: 594.0,
+    modulusGpa: 113.8,
+    poisson: 0.342,
+    yieldMpa: 880,
+    expansionPerK: '8.6E-06',
+    conductivityWmK: 6.7,
+    specificHeatJKgK: 526,
+    diffusivityMm2s: 2.88,
+    emissivity: 0.61,
+    jmakK0: '3.05E+05 s-1',
+    avramiN: 1.56,
+    activationEnergyKjMol: 312,
+    htcCoeffWm2K: 14200,
+    wettedAreaMm2: 58910,
+    quadFaces: 21640,
+    constrainedNodes: 2610,
+  },
+};
+

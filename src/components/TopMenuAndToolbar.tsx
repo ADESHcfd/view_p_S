@@ -43,6 +43,7 @@ interface TopMenuAndToolbarProps {
   discreteBands: boolean;
   fps: number;
   treeOpen: boolean;
+  inspectorOpen: boolean;
   logOpen: boolean;
   onSelectModel: (id: ModelId) => void;
   onSelectModule: (m: ModuleMode) => void;
@@ -62,6 +63,7 @@ interface TopMenuAndToolbarProps {
   onChangeColorMap: (cm: ColorMapId) => void;
   onToggleDiscreteBands: () => void;
   onToggleTree: () => void;
+  onToggleInspector: () => void;
   onToggleLog: () => void;
   onExportPng: () => void;
   onExportCsv: () => void;
@@ -255,6 +257,18 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = (props) => {
               }}
             >
               <span>{props.treeOpen ? 'Hide' : 'Show'} Model Database Tree</span>
+            </button>
+            <button
+              type="button"
+              className={itemCls}
+              onClick={() => {
+                props.onToggleInspector();
+                setOpenMenu(null);
+              }}
+            >
+              <span>
+                {props.inspectorOpen ? 'Hide' : 'Show'} Workbench Inspector
+              </span>
             </button>
             <button
               type="button"

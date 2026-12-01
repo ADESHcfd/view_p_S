@@ -26,6 +26,10 @@ import {
 } from './components/CaeViewport3D';
 import { MessageLogPane } from './components/MessageLogPane';
 import { ModelTreeSidebar } from './components/ModelTreeSidebar';
+import {
+  InspectorTabId,
+  ModuleCardsDock,
+} from './components/ModuleCardsDock';
 import { TopMenuAndToolbar } from './components/TopMenuAndToolbar';
 import { ViewportHudOverlays } from './components/ViewportHudOverlays';
 
@@ -98,6 +102,8 @@ export default function App() {
 
   // UI Dock State & Telemetry
   const [treeOpen, setTreeOpen] = useState<boolean>(true);
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(true);
+  const [activeTab, setActiveTab] = useState<InspectorTabId>('fields');
   const [logOpen, setLogOpen] = useState<boolean>(true);
   const [selectedTreeItem, setSelectedTreeItem] =
     useState<TreeSelectionId>('field-NT11');
@@ -188,20 +194,37 @@ export default function App() {
         setRenderMode('shaded-edges');
         setShowBcs(true);
         setShowContour(false);
+        setActiveTab('mesh');
       } else if (m === 'Visualization / Post-Processing') {
         setShowContour(true);
+        setActiveTab('fields');
       } else if (m === 'Step Definition') {
         setShowBcs(true);
         setIsPlaying(true);
+        setActiveTab('step');
       } else if (m === 'Material Calibration (JMAK)') {
         setActiveField('SDV1');
         setShowContour(true);
         setSelectedTreeItem('field-SDV1');
+        setActiveTab('materials');
       }
       addLog(`[MODULE] ${m}`, 'accent');
     },
     [addLog]
   );
+
+  const handleSelectInspectorTab = useCallback((tab: InspectorTabId) => {
+    setActiveTab(tab);
+    if (tab === 'fields') {
+      setModuleMode('Visualization / Post-Processing');
+    } else if (tab === 'mesh') {
+      setModuleMode('Mesh & Boundary Conditions');
+    } else if (tab === 'step') {
+      setModuleMode('Step Definition');
+    } else if (tab === 'materials') {
+      setModuleMode('Material Calibration (JMAK)');
+    }
+  }, []);
 
   const handleSelectField = useCallback(
     (f: FieldId) => {
@@ -442,6 +465,7 @@ export default function App() {
         discreteBands={discreteBands}
         fps={fps}
         treeOpen={treeOpen}
+        inspectorOpen={inspectorOpen}
         logOpen={logOpen}
         onSelectModel={handleSelectModel}
         onSelectModule={handleSelectModule}
@@ -499,6 +523,7 @@ export default function App() {
         }}
         onToggleDiscreteBands={() => setDiscreteBands((v) => !v)}
         onToggleTree={() => setTreeOpen((v) => !v)}
+        onToggleInspector={() => setInspectorOpen((v) => !v)}
         onToggleLog={() => setLogOpen((v) => !v)}
         onExportPng={handleExportPng}
         onExportCsv={handleExportCsv}
@@ -625,6 +650,85 @@ export default function App() {
             onStepFrame={handleStepFrame}
           />
         </div>
+
+        {/* Right Tabbed Workbench Cards Dock */}
+        <ModuleCardsDock
+          open={inspectorOpen}
+          activeTab={activeTab}
+          modelId={modelId}
+          activeField={activeField}
+          activeFrameIndex={activeFrameIndex}
+          currentTime={currentTime}
+          timeNorm={timeNorm}
+          isPlaying={isPlaying}
+          renderMode={renderMode}
+          colorMap={colorMap}
+          discreteBands={discreteBands}
+          isPerspective={isPerspective}
+          deformScale={deformScale}
+          cutaway={cutaway}
+          showBcs={showBcs}
+          showCsys={showCsys}
+          showContour={showContour}
+          showNodeIds={showNodeIds}
+          probeMode={probeMode}
+          probeArmed={probeArmed}
+          probes={probes}
+          cursor={cursor}
+          selectedTreeItem={selectedTreeItem}
+          onToggleOpen={() => setInspectorOpen((v) => !v)}
+          onSelectTab={handleSelectInspectorTab}
+          onSelectModel={handleSelectModel}
+          onSelectField={handleSelectField}
+          onSelectFrame={handleSelectFrame}
+          onStepFrame={handleStepFrame}
+          onTogglePlay={() => setIsPlaying((v) => !v)}
+          onChangeRenderMode={(m) => {
+            setRenderMode(m);
+            addLog(`[VIEW] Render mode: ${m}`, 'info');
+          }}
+          onChangeColorMap={(cm) => {
+            setColorMap(cm);
+            addLog(`[PALETTE] ${cm}`, 'info');
+          }}
+          onToggleDiscreteBands={() => setDiscreteBands((v) => !v)}
+          onToggleContour={() => setShowContour((v) => !v)}
+          onTogglePerspective={(persp) => {
+            setIsPerspective(persp);
+            addLog(
+              `[VIEW] Projection: ${persp ? 'Perspective' : 'Orthographic'}`,
+              'info'
+            );
+          }}
+          onChangeDeformScale={(scale) => {
+            setDeformScale(scale);
+            addLog(`[DEFORM] Scale factor: ${scale.toFixed(3)}`, 'info');
+          }}
+          onToggleCutaway={() => {
+            setCutaway((v) => {
+              const next = !v;
+              addLog(`[SECTION] Core cutaway: ${next ? 'ON' : 'OFF'}`, 'accent');
+              return next;
+            });
+          }}
+          onToggleBcs={() => setShowBcs((v) => !v)}
+          onToggleCsys={() => setShowCsys((v) => !v)}
+          onSelectTreeItem={setSelectedTreeItem}
+          onSelectProbeMode={(mode) => {
+            setProbeMode(mode);
+            if (mode === 'nodes' || mode === 'elements') {
+              setProbeArmed(true);
+            }
+            addLog(`[PROBE] Mode: ${mode.toUpperCase()}`, 'info');
+          }}
+          onToggleProbeArmed={() => setProbeArmed((v) => !v)}
+          onToggleNodeIds={() => setShowNodeIds((v) => !v)}
+          onClearUserProbes={handleClearUserProbes}
+          onExportCsv={handleExportCsv}
+          onExportPng={handleExportPng}
+          onExportLogs={handleExportLogs}
+          onLog={addLog}
+        />
       </div>
 
       {/* 5 & 6: Message Log Pane & Status Bar */}
