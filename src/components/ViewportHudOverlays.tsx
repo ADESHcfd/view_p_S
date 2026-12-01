@@ -22,6 +22,7 @@ import {
   ModelId,
   ProbeCallout,
   ProbeMode,
+  ViewportBgMode,
 } from '../cae/types';
 import { OverlayProjectionRefs } from './CaeViewport3D';
 
@@ -32,6 +33,7 @@ interface ViewportHudOverlaysProps {
   timeNorm: number;
   deformScale: number;
   colorMap: ColorMapId;
+  viewportBg: ViewportBgMode;
   discreteBands: boolean;
   showCsys: boolean;
   showContour: boolean;
@@ -44,6 +46,7 @@ interface ViewportHudOverlaysProps {
   onCameraPreset: (preset: CameraPreset) => void;
   onToggleDiscreteBands: () => void;
   onCycleColorMap: () => void;
+  onCycleViewportBg: () => void;
   onSelectProbeMode: (mode: ProbeMode) => void;
   onToggleProbeArmed: () => void;
   onClearUserProbes: () => void;
@@ -59,6 +62,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
   timeNorm,
   deformScale,
   colorMap,
+  viewportBg,
   discreteBands,
   showCsys,
   showContour,
@@ -71,6 +75,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
   onCameraPreset,
   onToggleDiscreteBands,
   onCycleColorMap,
+  onCycleViewportBg,
   onSelectProbeMode,
   onToggleProbeArmed,
   onClearUserProbes,
@@ -637,6 +642,15 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
           }`}
         >
           {probeArmed ? 'Pick: ON' : 'Pick'}
+        </button>
+
+        <button
+          type="button"
+          onClick={onCycleViewportBg}
+          title="Cycle Viewport Background (Gradient / Solid Colours)"
+          className="px-1.5 py-0.5 whitespace-nowrap bg-[#2b2d30] qt-raised text-[#c8ccd2] hover:text-white"
+        >
+          {viewportBg.startsWith('gradient') ? 'BG: Grad' : 'BG: Solid'}
         </button>
 
         <div className="h-3 w-[1px] bg-[#484b52] mx-0.5" />

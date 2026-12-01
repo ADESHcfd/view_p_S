@@ -14,6 +14,13 @@ export type ProbeMode = 'nodes' | 'elements' | 'path';
 
 export type ColorMapId = 'rainbow' | 'viridis' | 'inferno';
 
+export type ViewportBgMode =
+  | 'gradient-steel'
+  | 'gradient-graphite'
+  | 'solid-dark'
+  | 'solid-slate'
+  | 'solid-light';
+
 export type ModelId = 'billet' | 'flange' | 'nozzle';
 
 export type ModuleMode =

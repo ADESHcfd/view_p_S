@@ -29,6 +29,7 @@ import {
   ProbeCallout,
   ProbeMode,
   RenderMode,
+  ViewportBgMode,
 } from '../cae/types';
 
 export interface CaeViewportHandle {
@@ -49,6 +50,7 @@ interface CaeViewport3DProps {
   timeNorm: number;
   renderMode: RenderMode;
   colorMap: ColorMapId;
+  viewportBg: ViewportBgMode;
   discreteBands: boolean;
   isPerspective: boolean;
   deformScale: number;
@@ -234,18 +236,11 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
       bgCanvas.width = 2;
       bgCanvas.height = 128;
       const bgCtx = bgCanvas.getContext('2d');
-      if (bgCtx) {
-        const grad = bgCtx.createLinearGradient(0, 0, 0, 128);
-        grad.addColorStop(0, '#31353b');
-        grad.addColorStop(0.55, '#23262b');
-        grad.addColorStop(1, '#181a1d');
-        bgCtx.fillStyle = grad;
-        bgCtx.fillRect(0, 0, 2, 128);
-      }
       const bgTex = new THREE.CanvasTexture(bgCanvas);
       bgTex.colorSpace = THREE.SRGBColorSpace;
-      scene.background = bgTex;
-      scene.fog = new THREE.FogExp2(0x23262b, 0.02);
+      const solidBgColor = new THREE.Color(0x1e2024);
+      const fogObj = new THREE.FogExp2(0x28303b, 0.018);
+      scene.fog = fogObj;
 
       // Studio environment reflections
       const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -304,13 +299,63 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
       rimLight.position.set(-3.2, 2.0, -3.5);
       scene.add(rimLight);
 
-      // Subtle reference floor grid below base fixity plane
-      const gridHelper = new THREE.GridHelper(5.0, 20, 0x3a3e45, 0x2a2d33);
+      // Subtle reference floor grids (dark vs light background contrast)
+      const gridHelper = new THREE.GridHelper(5.0, 20, 0x454a54, 0x2e3239);
       gridHelper.position.y = -1.32;
       const gridMat = gridHelper.material as THREE.Material;
       gridMat.transparent = true;
-      gridMat.opacity = 0.5;
+      gridMat.opacity = 0.55;
       scene.add(gridHelper);
+
+      const lightGridHelper = new THREE.GridHelper(5.0, 20, 0x8e96a3, 0xb6bcc7);
+      lightGridHelper.position.y = -1.32;
+      const lightGridMat = lightGridHelper.material as THREE.Material;
+      lightGridMat.transparent = true;
+      lightGridMat.opacity = 0.65;
+      lightGridHelper.visible = false;
+      scene.add(lightGridHelper);
+
+      let activeBgMode: ViewportBgMode | null = null;
+      const applyViewportBg = (mode: ViewportBgMode) => {
+        if (activeBgMode === mode) return;
+        activeBgMode = mode;
+        if (mode === 'gradient-steel' || mode === 'gradient-graphite') {
+          if (bgCtx) {
+            const grad = bgCtx.createLinearGradient(0, 0, 0, 128);
+            if (mode === 'gradient-steel') {
+              grad.addColorStop(0, '#495a6e');
+              grad.addColorStop(0.52, '#2d3540');
+              grad.addColorStop(1, '#1b1f25');
+              fogObj.color.setHex(0x28303b);
+            } else {
+              grad.addColorStop(0, '#454850');
+              grad.addColorStop(0.52, '#2b2e33');
+              grad.addColorStop(1, '#181a1d');
+              fogObj.color.setHex(0x25282c);
+            }
+            bgCtx.fillStyle = grad;
+            bgCtx.fillRect(0, 0, 2, 128);
+          }
+          bgTex.needsUpdate = true;
+          scene.background = bgTex;
+          gridHelper.visible = true;
+          lightGridHelper.visible = false;
+        } else {
+          const hex =
+            mode === 'solid-light'
+              ? 0xd6dce3
+              : mode === 'solid-slate'
+              ? 0x353942
+              : 0x1c1e22;
+          solidBgColor.setHex(hex);
+          scene.background = solidBgColor;
+          fogObj.color.setHex(hex);
+          const isLight = mode === 'solid-light';
+          gridHelper.visible = !isLight;
+          lightGridHelper.visible = isLight;
+        }
+      };
+      applyViewportBg(propsRef.current.viewportBg);
 
       // Build initial geometry & BC glyphs
       let currentModelId = propsRef.current.modelId;
@@ -918,6 +963,7 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
           featureLines.visible = false;
         }
 
+        applyViewportBg(p.viewportBg);
         bcAssets.group.visible = p.showBcs;
         // Update nav tool mouse buttons
         if (p.navTool === 'pan') {
@@ -1178,6 +1224,8 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
         wireMaterial.dispose();
         featureEdgeMat.dispose();
         bcAssets.dispose();
+        gridHelper.dispose();
+        lightGridHelper.dispose();
         envTex.dispose();
         bgTex.dispose();
         renderer.dispose();
@@ -1202,6 +1250,7 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
     }, [
       props.renderMode,
       props.colorMap,
+      props.viewportBg,
       props.discreteBands,
       props.deformScale,
       props.showBcs,

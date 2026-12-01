@@ -24,6 +24,7 @@ import {
   ModuleMode,
   NavTool,
   RenderMode,
+  ViewportBgMode,
 } from '../cae/types';
 
 interface TopMenuAndToolbarProps {
@@ -61,6 +62,8 @@ interface TopMenuAndToolbarProps {
   onToggleCutaway: () => void;
   onSelectField: (field: FieldId) => void;
   onChangeColorMap: (cm: ColorMapId) => void;
+  viewportBg: ViewportBgMode;
+  onChangeViewportBg: (bg: ViewportBgMode) => void;
   onToggleDiscreteBands: () => void;
   onToggleTree: () => void;
   onToggleInspector: () => void;
@@ -305,6 +308,29 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = (props) => {
                 Switch to {props.isPerspective ? 'Orthographic' : 'Perspective'}
               </span>
             </button>
+            <div className="my-1 border-t border-[#3b3e44]" />
+            {(
+              [
+                { id: 'gradient-steel', label: 'BG: Steel Gradient' },
+                { id: 'gradient-graphite', label: 'BG: Graphite Gradient' },
+                { id: 'solid-dark', label: 'BG: Solid Dark' },
+                { id: 'solid-slate', label: 'BG: Solid Slate' },
+                { id: 'solid-light', label: 'BG: Solid Light' },
+              ] as { id: ViewportBgMode; label: string }[]
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={itemCls}
+                onClick={() => {
+                  props.onChangeViewportBg(opt.id);
+                  setOpenMenu(null);
+                }}
+              >
+                <span>{opt.label}</span>
+                {props.viewportBg === opt.id && <span>*</span>}
+              </button>
+            ))}
           </>
         );
       case 'Orientation':

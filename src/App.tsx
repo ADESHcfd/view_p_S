@@ -18,6 +18,7 @@ import {
   ProbeMode,
   RenderMode,
   TreeSelectionId,
+  ViewportBgMode,
 } from './cae/types';
 import {
   CaeViewport3D,
@@ -81,6 +82,7 @@ export default function App() {
   // Viewport Display State
   const [renderMode, setRenderMode] = useState<RenderMode>('shaded-edges');
   const [colorMap, setColorMap] = useState<ColorMapId>('rainbow');
+  const [viewportBg, setViewportBg] = useState<ViewportBgMode>('gradient-steel');
   const [discreteBands, setDiscreteBands] = useState<boolean>(true);
   const [isPerspective, setIsPerspective] = useState<boolean>(true);
   const [deformScale, setDeformScale] = useState<number>(1.0);
@@ -357,6 +359,7 @@ export default function App() {
     setIsPlaying(false);
     setRenderMode('shaded-edges');
     setColorMap('rainbow');
+    setViewportBg('gradient-steel');
     setDiscreteBands(true);
     setIsPerspective(true);
     setDeformScale(1.0);
@@ -521,6 +524,11 @@ export default function App() {
           setColorMap(cm);
           addLog(`[PALETTE] ${cm}`, 'info');
         }}
+        viewportBg={viewportBg}
+        onChangeViewportBg={(bg) => {
+          setViewportBg(bg);
+          addLog(`[VIEWPORT] Background: ${bg}`, 'info');
+        }}
         onToggleDiscreteBands={() => setDiscreteBands((v) => !v)}
         onToggleTree={() => setTreeOpen((v) => !v)}
         onToggleInspector={() => setInspectorOpen((v) => !v)}
@@ -582,6 +590,7 @@ export default function App() {
             timeNorm={timeNorm}
             renderMode={renderMode}
             colorMap={colorMap}
+            viewportBg={viewportBg}
             discreteBands={discreteBands}
             isPerspective={isPerspective}
             deformScale={deformScale}
@@ -616,6 +625,7 @@ export default function App() {
             timeNorm={timeNorm}
             deformScale={deformScale}
             colorMap={colorMap}
+            viewportBg={viewportBg}
             discreteBands={discreteBands}
             showCsys={showCsys}
             showContour={showContour}
@@ -635,6 +645,20 @@ export default function App() {
                   ? 'inferno'
                   : 'rainbow'
               );
+            }}
+            onCycleViewportBg={() => {
+              const order: ViewportBgMode[] = [
+                'gradient-steel',
+                'gradient-graphite',
+                'solid-dark',
+                'solid-slate',
+                'solid-light',
+              ];
+              setViewportBg((prev) => {
+                const next = order[(order.indexOf(prev) + 1) % order.length];
+                addLog(`[VIEWPORT] Background: ${next}`, 'info');
+                return next;
+              });
             }}
             onSelectProbeMode={(mode) => {
               setProbeMode(mode);
@@ -663,6 +687,7 @@ export default function App() {
           isPlaying={isPlaying}
           renderMode={renderMode}
           colorMap={colorMap}
+          viewportBg={viewportBg}
           discreteBands={discreteBands}
           isPerspective={isPerspective}
           deformScale={deformScale}
@@ -690,6 +715,10 @@ export default function App() {
           onChangeColorMap={(cm) => {
             setColorMap(cm);
             addLog(`[PALETTE] ${cm}`, 'info');
+          }}
+          onChangeViewportBg={(bg) => {
+            setViewportBg(bg);
+            addLog(`[VIEWPORT] Background: ${bg}`, 'info');
           }}
           onToggleDiscreteBands={() => setDiscreteBands((v) => !v)}
           onToggleContour={() => setShowContour((v) => !v)}

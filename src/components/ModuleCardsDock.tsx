@@ -26,6 +26,7 @@ import {
   ProbeMode,
   RenderMode,
   TreeSelectionId,
+  ViewportBgMode,
 } from '../cae/types';
 
 export type InspectorTabId =
@@ -46,6 +47,7 @@ interface ModuleCardsDockProps {
   isPlaying: boolean;
   renderMode: RenderMode;
   colorMap: ColorMapId;
+  viewportBg: ViewportBgMode;
   discreteBands: boolean;
   isPerspective: boolean;
   deformScale: number;
@@ -68,6 +70,7 @@ interface ModuleCardsDockProps {
   onTogglePlay: () => void;
   onChangeRenderMode: (mode: RenderMode) => void;
   onChangeColorMap: (cm: ColorMapId) => void;
+  onChangeViewportBg: (bg: ViewportBgMode) => void;
   onToggleDiscreteBands: () => void;
   onToggleContour: () => void;
   onTogglePerspective: (persp: boolean) => void;
@@ -223,7 +226,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
               <KVRow label="Max Bound" value={formatSci(fieldMeta.max)} />
             </Card>
 
-            <Card title="Color Scale & Banding" rightLabel={props.discreteBands ? '9-Band' : 'Smooth'}>
+            <Card title="Color Scale & Banding" rightLabel={props.discreteBands ? 'Solid Bands' : 'Gradient'}>
               <div className="grid grid-cols-3 gap-1 mb-2">
                 {(['rainbow', 'viridis', 'inferno'] as ColorMapId[]).map((cm) => (
                   <button
@@ -250,14 +253,59 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                   onClick={props.onToggleDiscreteBands}
                   className={btnCls(props.discreteBands)}
                 >
-                  {props.discreteBands ? 'Discrete: ON' : 'Smooth: ON'}
+                  {props.discreteBands ? 'Solid Bands' : 'Smooth Grad'}
                 </button>
                 <button
                   type="button"
                   onClick={props.onToggleContour}
                   className={btnCls(props.showContour)}
                 >
-                  {props.showContour ? 'Contour: ON' : 'Contour: OFF'}
+                  {props.showContour ? 'Contour: ON' : 'Solid Steel'}
+                </button>
+              </div>
+            </Card>
+
+            <Card
+              title="Viewport Background"
+              rightLabel={props.viewportBg.startsWith('gradient') ? 'Gradient' : 'Solid'}
+            >
+              <div className="grid grid-cols-2 gap-1 mb-1.5">
+                <button
+                  type="button"
+                  onClick={() => props.onChangeViewportBg('gradient-steel')}
+                  className={btnCls(props.viewportBg === 'gradient-steel')}
+                >
+                  Steel Gradient
+                </button>
+                <button
+                  type="button"
+                  onClick={() => props.onChangeViewportBg('gradient-graphite')}
+                  className={btnCls(props.viewportBg === 'gradient-graphite')}
+                >
+                  Graphite Grad
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-1">
+                <button
+                  type="button"
+                  onClick={() => props.onChangeViewportBg('solid-dark')}
+                  className={btnCls(props.viewportBg === 'solid-dark')}
+                >
+                  Solid Dark
+                </button>
+                <button
+                  type="button"
+                  onClick={() => props.onChangeViewportBg('solid-slate')}
+                  className={btnCls(props.viewportBg === 'solid-slate')}
+                >
+                  Solid Slate
+                </button>
+                <button
+                  type="button"
+                  onClick={() => props.onChangeViewportBg('solid-light')}
+                  className={btnCls(props.viewportBg === 'solid-light')}
+                >
+                  Solid Light
                 </button>
               </div>
             </Card>
@@ -364,6 +412,22 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                   className={btnCls(props.showCsys)}
                 >
                   {props.showCsys ? 'CSYS Triad: ON' : 'CSYS Triad: OFF'}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-1 mt-1">
+                <button
+                  type="button"
+                  onClick={() => props.onChangeViewportBg('gradient-steel')}
+                  className={btnCls(props.viewportBg.startsWith('gradient'))}
+                >
+                  BG: Gradient
+                </button>
+                <button
+                  type="button"
+                  onClick={() => props.onChangeViewportBg('solid-dark')}
+                  className={btnCls(props.viewportBg.startsWith('solid'))}
+                >
+                  BG: Solid
                 </button>
               </div>
             </Card>
