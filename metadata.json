@@ -1,0 +1,6 @@
+{
+  "name": "CalculiX CAE Viewport",
+  "description": "Workstation-native 3D Finite Element pre- and post-processing viewport with transient quench contours, C3D8R mesh visualization, and interactive nodal probing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
