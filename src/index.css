@@ -18,11 +18,6 @@
   }
 }
 
-.font-mono-cae {
-  font-family: Consolas, "DejaVu Sans Mono", "Liberation Mono", "Courier New", monospace;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Classic Desktop Qt / Win32 Neutral Workstation Borders */
 .qt-raised {
   border-top: 1px solid #44474e;

@@ -125,7 +125,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
     }
 
     return (
-      <div className="absolute bottom-11 right-2 z-10 bg-[#202225] border border-[#484b52] p-2 w-60 font-mono-cae text-[9px] text-[#c8ccd2]">
+      <div className="absolute bottom-11 right-2 z-10 bg-[#202225] border border-[#484b52] p-2 w-60 tabular-nums text-[9px] text-[#c8ccd2]">
         <div className="flex items-center justify-between border-b border-[#34373d] pb-1 mb-1">
           <span className="font-semibold text-[#e6e8ec]">
             Path Plot: Axial Z (-120..+120 mm)
@@ -190,7 +190,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
   return (
     <>
       {/* VIEWPORT TOP-LEFT DIAGNOSTIC OVERLAY */}
-      <div className="absolute top-2 left-2 z-10 font-mono-cae text-[10px] text-[#a4a8b0] leading-snug select-none pointer-events-none bg-[#202225]/92 p-2 border border-[#484b52]">
+      <div className="absolute top-2 left-2 z-10 tabular-nums text-[10px] text-[#a4a8b0] leading-snug select-none pointer-events-none bg-[#202225]/92 p-2 border border-[#484b52]">
         <div className="text-[#e6e8ec] font-semibold text-[11px] mb-0.5">
           Salty Viewport
         </div>
@@ -211,7 +211,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
 
       {/* VIEWPORT TOP-RIGHT CAD NAVIGATION CUBE */}
       <div className="absolute top-2 right-48 z-10 select-none">
-        <div className="w-16 h-16 relative bg-[#25272a] qt-raised flex flex-col items-center justify-center font-mono-cae text-[9px] text-[#c8ccd2]">
+        <div className="w-16 h-16 relative bg-[#25272a] qt-raised flex flex-col items-center justify-center tabular-nums text-[9px] text-[#c8ccd2]">
           <button
             type="button"
             onClick={() => onCameraPreset('TOP')}
@@ -257,7 +257,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
 
       {/* CAE FRINGE / COLORBAR LEGEND */}
       {showContour && (
-        <div className="absolute top-2 right-2 z-10 select-none bg-[#202225] border border-[#484b52] p-2 w-44 font-mono-cae text-[9.5px] pointer-events-auto">
+        <div className="absolute top-2 right-2 z-10 select-none bg-[#202225] border border-[#484b52] p-2 w-44 tabular-nums text-[9.5px] pointer-events-auto">
           <div className="flex items-center justify-between font-semibold text-[10.5px] text-[#e6e8ec] border-b border-[#34373d] pb-1 mb-1.5">
             <span>
               {fieldMeta.shortName},{' '}
@@ -300,7 +300,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
               )}
             </button>
             {/* Scientific Notation Ticks */}
-            <div className="flex flex-col justify-between py-0.5 text-[#d8dbe0] font-mono-cae text-[9px] leading-none">
+            <div className="flex flex-col justify-between py-0.5 text-[#d8dbe0] tabular-nums text-[9px] leading-none">
               {ticks.map((tick, idx) => (
                 <div key={idx} className="flex items-center gap-1">
                   <span className="text-[#787c85]">-</span>
@@ -373,7 +373,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
             />
             <text
               fill="#d8dbe0"
-              fontFamily="Consolas, 'Courier New', monospace"
+              fontFamily="'Segoe UI', Tahoma, Arial, sans-serif"
               fontSize="8.5"
               fontWeight="bold"
               textAnchor="middle"
@@ -436,7 +436,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 />
                 <text
                   fill="#e6e8ec"
-                  fontFamily="Consolas, 'Courier New', monospace"
+                  fontFamily="'Segoe UI', Tahoma, Arial, sans-serif"
                   fontSize="9"
                   fontWeight="bold"
                   x="0"
@@ -447,7 +447,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 {probe.kind !== 'bc' && (
                   <text
                     fill="#c8ccd2"
-                    fontFamily="Consolas, 'Courier New', monospace"
+                    fontFamily="'Segoe UI', Tahoma, Arial, sans-serif"
                     fontSize="8.5"
                     x="0"
                     y="0"
@@ -458,7 +458,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 {probe.detail && (
                   <text
                     fill="#92969f"
-                    fontFamily="Consolas, 'Courier New', monospace"
+                    fontFamily="'Segoe UI', Tahoma, Arial, sans-serif"
                     fontSize="8"
                     x="0"
                     y="0"
@@ -474,7 +474,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
 
       {/* VIEWPORT BOTTOM-LEFT 3D COORDINATE AXIS TRIAD */}
       {showCsys && (
-        <div className="absolute bottom-2 left-2 z-10 select-none bg-[#202225] border border-[#484b52] p-1.5 font-mono-cae text-[9px]">
+        <div className="absolute bottom-2 left-2 z-10 select-none bg-[#202225] border border-[#484b52] p-1.5 tabular-nums text-[9px]">
           <svg
             ref={(el) => {
               overlayRefs.current.csysSvg = el;
@@ -495,7 +495,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
               />
               <text
                 fill="#8aa7c4"
-                fontFamily="Consolas, monospace"
+                fontFamily="'Segoe UI', Tahoma, Arial, sans-serif"
                 fontSize="9"
                 fontWeight="bold"
                 x="34"
@@ -516,7 +516,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
               />
               <text
                 fill="#c28080"
-                fontFamily="Consolas, monospace"
+                fontFamily="'Segoe UI', Tahoma, Arial, sans-serif"
                 fontSize="9"
                 fontWeight="bold"
                 x="60"
@@ -537,7 +537,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
               />
               <text
                 fill="#8dab8e"
-                fontFamily="Consolas, monospace"
+                fontFamily="'Segoe UI', Tahoma, Arial, sans-serif"
                 fontSize="9"
                 fontWeight="bold"
                 x="8"
@@ -567,7 +567,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
       {pathPlotSvg}
 
       {/* VIEWPORT BOTTOM-RIGHT PROBE & STEP CONTROL PALETTE */}
-      <div className="absolute bottom-2 right-2 z-10 select-none flex items-center gap-1 bg-[#25272a] qt-raised px-2 py-1 text-[10px] font-mono-cae text-[#c8ccd2]">
+      <div className="absolute bottom-2 right-2 z-10 select-none flex items-center gap-1 bg-[#25272a] qt-raised px-2 py-1 text-[10px] tabular-nums text-[#c8ccd2]">
         <button
           type="button"
           onClick={() => onStepFrame(-1)}

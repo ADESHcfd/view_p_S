@@ -46,7 +46,7 @@ export const MessageLogPane: React.FC<MessageLogPaneProps> = ({
     <>
       {/* 5. CAE MESSAGE LOG PANE */}
       {open && (
-        <div className="h-24 bg-[#1c1e21] border-t border-[#141517] flex flex-col shrink-0 text-[10px] font-mono-cae select-text">
+        <div className="h-24 bg-[#1c1e21] border-t border-[#141517] flex flex-col shrink-0 text-[10px] tabular-nums select-text">
           <div className="h-5 bg-[#25272a] border-b border-[#18191b] flex items-center justify-between px-2 text-[#92969f] shrink-0 select-none">
             <div className="flex items-center gap-2">
               <span className="font-semibold text-[10px] text-[#d8dbe0]">
@@ -105,14 +105,14 @@ export const MessageLogPane: React.FC<MessageLogPaneProps> = ({
               value={cmdInput}
               onChange={(e) => setCmdInput(e.target.value)}
               placeholder="plot nt11 | slice on | frame 20 | iso | help"
-              className="flex-1 bg-transparent text-[#d8dbe0] placeholder-[#5c6068] text-[10px] outline-none font-mono-cae"
+              className="flex-1 bg-transparent text-[#d8dbe0] placeholder-[#5c6068] text-[10px] outline-none tabular-nums"
             />
           </form>
         </div>
       )}
 
       {/* 6. WORKSTATION STATUS BAR */}
-      <div className="h-5 bg-[#25272a] border-t border-[#3e4147] flex items-center justify-between px-2 text-[9.5px] font-mono-cae text-[#92969f] shrink-0 select-none">
+      <div className="h-5 bg-[#25272a] border-t border-[#3e4147] flex items-center justify-between px-2 text-[9.5px] tabular-nums text-[#92969f] shrink-0 select-none">
         <div className="flex items-center gap-2.5 truncate">
           <span className="text-[#c8ccd2] font-semibold">Ready</span>
           <span>|</span>

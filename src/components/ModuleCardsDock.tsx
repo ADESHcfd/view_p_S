@@ -103,7 +103,7 @@ const Card: React.FC<{
     <div className="h-6 bg-[#2b2d30] border-b border-[#34373d] px-2 flex items-center justify-between text-[10.5px] font-semibold text-[#d8dbe0]">
       <span>{title}</span>
       {rightLabel && (
-        <span className="text-[9.5px] font-normal font-mono-cae text-[#8e939c]">
+        <span className="text-[9.5px] font-normal tabular-nums text-[#8e939c]">
           {rightLabel}
         </span>
       )}
@@ -113,7 +113,7 @@ const Card: React.FC<{
 );
 
 const KVRow: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="flex items-center justify-between py-0.5 border-b border-[#2a2d32] last:border-b-0 font-mono-cae text-[10px]">
+  <div className="flex items-center justify-between py-0.5 border-b border-[#2a2d32] last:border-b-0 tabular-nums text-[10px]">
     <span className="text-[#8e939c]">{label}</span>
     <span className="text-[#e6e8ec] text-right">{value}</span>
   </div>
@@ -158,7 +158,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
   );
 
   const btnCls = (active: boolean) =>
-    `px-2 py-1 text-[10px] font-mono-cae border text-center transition-none ${
+    `px-2 py-1 text-[10px] tabular-nums border text-center transition-none ${
       active
         ? 'bg-[#38557a] border-[#52739e] text-white font-semibold'
         : 'bg-[#2b2d30] border-[#3e4147] text-[#c8ccd2] hover:bg-[#34373d] hover:text-white'
@@ -324,7 +324,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                     'success'
                   )
                 }
-                className="mt-2 w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#d8dbe0] hover:bg-[#38557a] hover:text-white font-mono-cae text-[10px]"
+                className="mt-2 w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#d8dbe0] hover:bg-[#38557a] hover:text-white tabular-nums text-[10px]"
               >
                 Run Jacobian Check
               </button>
@@ -380,7 +380,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                     props.selectedTreeItem === 'surf-quench' ? 'field-NT11' : 'surf-quench'
                   )
                 }
-                className={`mt-2 w-full py-1 font-mono-cae text-[10px] border ${
+                className={`mt-2 w-full py-1 tabular-nums text-[10px] border ${
                   props.selectedTreeItem === 'surf-quench'
                     ? 'bg-[#38557a] border-[#52739e] text-white'
                     : 'bg-[#2b2d30] border-[#3e4147] text-[#d8dbe0] hover:bg-[#34373d]'
@@ -404,7 +404,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                     props.selectedTreeItem === 'bc-fixity' ? 'field-NT11' : 'bc-fixity'
                   )
                 }
-                className={`mt-2 w-full py-1 font-mono-cae text-[10px] border ${
+                className={`mt-2 w-full py-1 tabular-nums text-[10px] border ${
                   props.selectedTreeItem === 'bc-fixity'
                     ? 'bg-[#38557a] border-[#52739e] text-white'
                     : 'bg-[#2b2d30] border-[#3e4147] text-[#d8dbe0] hover:bg-[#34373d]'
@@ -468,7 +468,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                       key={frame.index}
                       type="button"
                       onClick={() => props.onSelectFrame(frame.index)}
-                      className={`w-full flex items-center justify-between px-2 py-1 font-mono-cae text-[10px] border ${
+                      className={`w-full flex items-center justify-between px-2 py-1 tabular-nums text-[10px] border ${
                         active
                           ? 'bg-[#38557a] border-[#52739e] text-white font-semibold'
                           : 'bg-[#26282b] border-[#34373d] text-[#c8ccd2] hover:bg-[#313337]'
@@ -541,7 +541,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
               <button
                 type="button"
                 onClick={() => props.onSelectField('SDV1')}
-                className={`mt-2 w-full py-1 font-mono-cae text-[10px] border ${
+                className={`mt-2 w-full py-1 tabular-nums text-[10px] border ${
                   props.activeField === 'SDV1'
                     ? 'bg-[#38557a] border-[#52739e] text-white'
                     : 'bg-[#2b2d30] border-[#3e4147] text-[#d8dbe0] hover:bg-[#34373d]'
@@ -630,7 +630,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                   return (
                     <div
                       key={p.id}
-                      className="p-1.5 bg-[#26282b] border border-[#34373d] font-mono-cae text-[9.5px]"
+                      className="p-1.5 bg-[#26282b] border border-[#34373d] tabular-nums text-[9.5px]"
                     >
                       <div className="text-[#e6e8ec] font-semibold truncate">{p.label}</div>
                       <div className="flex justify-between text-[#92969f] mt-0.5">
@@ -648,7 +648,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
               <button
                 type="button"
                 onClick={props.onClearUserProbes}
-                className="mt-2 w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#c8ccd2] hover:bg-[#34373d] hover:text-white font-mono-cae text-[10px]"
+                className="mt-2 w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#c8ccd2] hover:bg-[#34373d] hover:text-white tabular-nums text-[10px]"
               >
                 Clear User Probes
               </button>
@@ -659,21 +659,21 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                 <button
                   type="button"
                   onClick={props.onExportCsv}
-                  className="w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#d8dbe0] hover:bg-[#38557a] hover:text-white font-mono-cae text-[10px]"
+                  className="w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#d8dbe0] hover:bg-[#38557a] hover:text-white tabular-nums text-[10px]"
                 >
                   Export Nodal Probes (.csv)
                 </button>
                 <button
                   type="button"
                   onClick={props.onExportPng}
-                  className="w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#d8dbe0] hover:bg-[#38557a] hover:text-white font-mono-cae text-[10px]"
+                  className="w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#d8dbe0] hover:bg-[#38557a] hover:text-white tabular-nums text-[10px]"
                 >
                   Capture Viewport Snapshot (.png)
                 </button>
                 <button
                   type="button"
                   onClick={props.onExportLogs}
-                  className="w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#d8dbe0] hover:bg-[#38557a] hover:text-white font-mono-cae text-[10px]"
+                  className="w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#d8dbe0] hover:bg-[#38557a] hover:text-white tabular-nums text-[10px]"
                 >
                   Save Solver Log (.log)
                 </button>

@@ -157,7 +157,7 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = (props) => {
               }}
             >
               <span>New / Reset Model Database</span>
-              <span className="text-[#92969f] font-mono-cae text-[10px]">
+              <span className="text-[#92969f] tabular-nums text-[10px]">
                 Ctrl+N
               </span>
             </button>
@@ -204,7 +204,7 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = (props) => {
               }}
             >
               <span>Export Graphic Viewport (.png)</span>
-              <span className="text-[#92969f] font-mono-cae text-[10px]">
+              <span className="text-[#92969f] tabular-nums text-[10px]">
                 F12
               </span>
             </button>
@@ -335,7 +335,7 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = (props) => {
               }}
             >
               <span>Fit All to Viewport</span>
-              <span className="text-[#92969f] font-mono-cae text-[10px]">
+              <span className="text-[#92969f] tabular-nums text-[10px]">
                 Home
               </span>
             </button>
@@ -613,7 +613,7 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = (props) => {
             Salty Viewport
           </span>
           <span className="text-[#787c85]">-</span>
-          <span className="text-[#a4a8b0] font-mono-cae text-[10.5px] truncate">
+          <span className="text-[#a4a8b0] tabular-nums text-[10.5px] truncate">
             {spec.fileName} ({spec.jobName}) | Step: Quench_Transient, t ={' '}
             {props.currentTime.toFixed(4)} s
           </span>
@@ -636,7 +636,7 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = (props) => {
             <Square size={10} strokeWidth={1.8} />
           </button>
           <button
-            className="w-6 h-5 flex items-center justify-center hover:bg-[#8f3d3d] hover:text-white text-[#c4c8d0] font-mono-cae text-[11px]"
+            className="w-6 h-5 flex items-center justify-center hover:bg-[#8f3d3d] hover:text-white text-[#c4c8d0] tabular-nums text-[11px]"
             type="button"
             title="Reset Session"
             onClick={props.onResetAll}
@@ -726,7 +726,7 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = (props) => {
                     props.onSelectModel(mId);
                     setModelPickerOpen(false);
                   }}
-                  className={`w-full text-left px-2.5 py-1 text-[10.5px] font-mono-cae hover:bg-[#38557a] hover:text-white flex items-center justify-between ${
+                  className={`w-full text-left px-2.5 py-1 text-[10.5px] tabular-nums hover:bg-[#38557a] hover:text-white flex items-center justify-between ${
                     props.modelId === mId
                       ? 'text-white bg-[#232528]'
                       : 'text-[#c8ccd2]'
@@ -868,7 +868,7 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = (props) => {
         <div className="h-4 w-[1px] bg-[#45484f] mx-1" />
 
         {/* Orientation Presets */}
-        <div className="flex items-center font-mono-cae text-[10px] gap-0.5">
+        <div className="flex items-center tabular-nums text-[10px] gap-0.5">
           {(['ISO', 'FRONT', 'RIGHT', 'TOP'] as CameraPreset[]).map((preset) => (
             <button
               key={preset}
@@ -890,7 +890,7 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = (props) => {
 
         {/* Perspective / Ortho & Deformation Scale */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center bg-[#1e2022] qt-inset text-[10px] font-mono-cae">
+          <div className="flex items-center bg-[#1e2022] qt-inset text-[10px] tabular-nums">
             <button
               type="button"
               onClick={() => props.onTogglePerspective(true)}
@@ -914,7 +914,7 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = (props) => {
               ORTHO
             </button>
           </div>
-          <div className="flex items-center gap-1 font-mono-cae text-[10px] text-[#a4a8b0]">
+          <div className="flex items-center gap-1 tabular-nums text-[10px] text-[#a4a8b0]">
             <span className="whitespace-nowrap">DEF SCALE:</span>
             <select
               aria-label="Deformation Scale"
@@ -922,7 +922,7 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = (props) => {
               onChange={(e) =>
                 props.onChangeDeformScale(parseFloat(e.target.value))
               }
-              className="w-28 bg-[#1e2022] qt-inset text-[#d8dbe0] px-1 py-0.5 text-[10px] font-mono-cae outline-none cursor-pointer"
+              className="w-28 bg-[#1e2022] qt-inset text-[#d8dbe0] px-1 py-0.5 text-[10px] tabular-nums outline-none cursor-pointer"
             >
               {DEFORM_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -936,7 +936,7 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = (props) => {
         <div className="h-4 w-[1px] bg-[#45484f] mx-1" />
 
         {/* Checkboxes & Slice */}
-        <div className="flex items-center gap-2 text-[10px] font-mono-cae text-[#c8ccd2]">
+        <div className="flex items-center gap-2 text-[10px] tabular-nums text-[#c8ccd2]">
           <label className="flex items-center gap-1 cursor-pointer whitespace-nowrap">
             <input
               checked={props.showBcs}
@@ -1000,7 +1000,7 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = (props) => {
         </div>
 
         {/* Right telemetry */}
-        <div className="ml-auto hidden xl:flex items-center gap-2 font-mono-cae text-[10px] text-[#8a8e97] whitespace-nowrap shrink-0">
+        <div className="ml-auto hidden xl:flex items-center gap-2 tabular-nums text-[10px] text-[#8a8e97] whitespace-nowrap shrink-0">
           <span>
             FPS: <strong className="text-[#c8ccd2]">{props.fps.toFixed(1)}</strong>
           </span>

@@ -157,7 +157,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
           </div>
 
           {/* Simulation Time Frames */}
-          <div className="pl-3 space-y-0.5 font-mono-cae text-[10px] text-[#92969f]">
+          <div className="pl-3 space-y-0.5 tabular-nums text-[10px] text-[#92969f]">
             {SIMULATION_FRAMES.map((frame) => {
               const active = frame.index === activeFrameIndex;
               return (
@@ -225,7 +225,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
               <Layers size={12} strokeWidth={1.6} className="text-[#92969f] shrink-0" />
               <span className="truncate">Set: SET_HEX8_CORE</span>
             </span>
-            <span className="text-[9px] font-mono-cae text-[#92969f]">
+            <span className="text-[9px] tabular-nums text-[#92969f]">
               {cutaway ? 'SLICE' : 'FULL'}
             </span>
           </button>
@@ -274,7 +274,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
         </div>
 
         {selectedTreeItem === 'materials' ? (
-          <div className="grid grid-cols-2 gap-y-1 font-mono-cae text-[10px] text-[#d8dbe0]">
+          <div className="grid grid-cols-2 gap-y-1 tabular-nums text-[10px] text-[#d8dbe0]">
             <span className="text-[#8e939c]">Alloy:</span>
             <span className="font-semibold truncate">{spec.materialName}</span>
             <span className="text-[#8e939c]">Modulus E:</span>
@@ -289,7 +289,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
             <span>1.42 (DRX)</span>
           </div>
         ) : selectedTreeItem === 'surf-quench' ? (
-          <div className="grid grid-cols-2 gap-y-1 font-mono-cae text-[10px] text-[#d8dbe0]">
+          <div className="grid grid-cols-2 gap-y-1 tabular-nums text-[10px] text-[#d8dbe0]">
             <span className="text-[#8e939c]">Surface Set:</span>
             <span className="font-semibold truncate">SURF_QUENCH_EXT</span>
             <span className="text-[#8e939c]">Condition:</span>
@@ -304,7 +304,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
             <span>18,420 Quad4</span>
           </div>
         ) : selectedTreeItem === 'bc-fixity' ? (
-          <div className="grid grid-cols-2 gap-y-1 font-mono-cae text-[10px] text-[#d8dbe0]">
+          <div className="grid grid-cols-2 gap-y-1 tabular-nums text-[10px] text-[#d8dbe0]">
             <span className="text-[#8e939c]">BC Name:</span>
             <span className="font-semibold truncate">BC_BASE_FIXITY</span>
             <span className="text-[#8e939c]">Type:</span>
@@ -319,7 +319,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
             <span>2,840 Nodes</span>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-y-1 font-mono-cae text-[10px] text-[#d8dbe0]">
+          <div className="grid grid-cols-2 gap-y-1 tabular-nums text-[10px] text-[#d8dbe0]">
             <span className="text-[#8e939c]">Variable:</span>
             <span className="font-semibold">
               {fieldMeta.shortName} (

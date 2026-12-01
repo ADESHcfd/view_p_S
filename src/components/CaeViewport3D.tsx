@@ -1224,12 +1224,12 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
         : 'cursor-default';
 
     return (
-      <div className={`w-full h-full relative bg-[#0d1017] ${cursorClass}`}>
+      <div className={`w-full h-full relative bg-[#181a1d] ${cursorClass}`}>
         <div ref={mountRef} className="w-full h-full" />
         {webglError && (
-          <div className="absolute inset-0 flex items-center justify-center bg-[#0d1017] text-[#abb2bf] font-mono-cae text-xs p-6">
-            <div className="border border-[#3b4252] bg-[#181a1f] p-4 max-w-md space-y-2">
-              <div className="text-[#e06c75] font-bold">
+          <div className="absolute inset-0 flex items-center justify-center bg-[#181a1d] text-[#c8ccd2] tabular-nums text-xs p-6">
+            <div className="border border-[#484b52] bg-[#202225] p-4 max-w-md space-y-2">
+              <div className="text-[#e6e8ec] font-semibold">
                 3D Viewport Render Fallback
               </div>
               <div>{webglError}</div>
