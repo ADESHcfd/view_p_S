@@ -23,13 +23,30 @@ export type ViewportBgMode =
 
 export type ModelId = 'billet' | 'flange' | 'nozzle';
 
+export type TopModuleTabId =
+  | 'htc'
+  | 'prepomax'
+  | 'jmak'
+  | 'structural'
+  | 'post'
+  | 'addons';
+
 export type ModuleMode =
-  | 'Visualization / Post-Processing'
-  | 'Mesh & Boundary Conditions'
-  | 'Step Definition'
-  | 'Material Calibration (JMAK)';
+  | 'Inputs & Materials'
+  | 'Boundary Conditions & Mesh'
+  | 'Analysis Settings'
+  | 'Visualization / Post-Processing';
 
 export type TreeSelectionId =
+  | 'inputs-root'
+  | 'inputs-files'
+  | 'inputs-jmak'
+  | 'inputs-alloy'
+  | 'inputs-tref'
+  | 'inputs-elastic'
+  | 'inputs-plastic'
+  | 'inputs-creep'
+  | 'inputs-thermal'
   | 'model'
   | 'parts'
   | 'materials'
@@ -41,6 +58,93 @@ export type TreeSelectionId =
   | 'set-core'
   | 'surf-quench'
   | 'bc-fixity';
+
+export type ConstitutiveMode = 'linear' | 'bilinear' | 'multilinear';
+export type HardeningLaw = 'ISOTROPIC' | 'KINEMATIC';
+export type MaterialPresetId = 'AA6082' | 'AA6061' | 'AA6063' | 'Custom';
+export type CouplingMode = 'ONE_WAY' | 'TWO_WAY';
+export type StepTypeId = 'STATIC' | 'DYNAMIC' | 'VISCO';
+
+export interface PipelinePathsState {
+  tfrd: string;
+  ccx: string;
+  inpDeck: string;
+  outDir: string;
+}
+
+export interface JmakParamsState {
+  useTtt: boolean;
+  k0: number;
+  Q: number;
+  n: number;
+  dt: number;
+  tHigh: number;
+  tLow: number;
+}
+
+export interface BilinearTempRow {
+  tempC: number;
+  E: number;
+  poisson: number;
+  cte: number;
+  yieldStress: number;
+  tangentMod: number;
+}
+
+export interface MultilinearTempRow {
+  tempC: number;
+  E: number;
+  poisson: number;
+  cte: number;
+  yield0: number;
+  stress02: number;
+  stress05: number;
+  stress10: number;
+}
+
+export interface GarofaloCreepState {
+  enabled: boolean;
+  c1: number;
+  c2: number;
+  c3: number;
+  c4: number;
+  toffset: number;
+  cetol: number;
+}
+
+export interface ScalarMaterialState {
+  preset: MaterialPresetId;
+  alpha: number;
+  beta: number;
+  tref: number;
+  E: number;
+  poisson: number;
+  density: number;
+  plasticEnabled: boolean;
+  yieldStress: number;
+  cond: number;
+  specHeat: number;
+}
+
+export interface AnalysisSettingsState {
+  couplingMode: CouplingMode;
+  jmakCoupling: boolean;
+  stepType: StepTypeId;
+  nlgeom: boolean;
+  initialInc: number;
+  totalTime: number;
+  minInc: number;
+  maxInc: number;
+  nsubstInit: number;
+  nsubstMax: number;
+  nsubstMin: number;
+  neqit: number;
+  lineSearch: boolean;
+  dampingAlpha: number;
+  dampingBeta: number;
+  matrixSolver: 'PARDISO' | 'SPOOLES' | 'PaStiX' | 'Iterative Scaling' | 'Iterative Cholesky';
+  threads: number;
+}
 
 export interface FieldMetadata {
   id: FieldId;

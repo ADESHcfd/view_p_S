@@ -1,22 +1,37 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  BLUEPRINT_MATERIAL_PRESETS,
+  DEFAULT_BILINEAR_ROWS,
+  DEFAULT_MULTILINEAR_ROWS,
   FIELD_METADATA,
+  generateCalculixInpText,
   getDefaultProbes,
+  MODEL_MATERIAL_PROPS,
   MODEL_SPECS,
   SIMULATION_FRAMES,
 } from './cae/physicsData';
 import {
+  AnalysisSettingsState,
+  BilinearTempRow,
   CameraPreset,
   ColorMapId,
+  ConstitutiveMode,
   CursorReadout,
   FieldId,
+  GarofaloCreepState,
+  HardeningLaw,
+  JmakParamsState,
   LogEntry,
+  MaterialPresetId,
   ModelId,
-  ModuleMode,
+  MultilinearTempRow,
   NavTool,
+  PipelinePathsState,
   ProbeCallout,
   ProbeMode,
   RenderMode,
+  ScalarMaterialState,
+  TopModuleTabId,
   TreeSelectionId,
   ViewportBgMode,
 } from './cae/types';
@@ -49,7 +64,7 @@ function buildInitialLogs(modelId: ModelId): LogEntry[] {
     },
     {
       id: 'init-3',
-      text: '[FIELD] NT11 (Temperature), Units: deg C, Interpolation: Linear nodal average.',
+      text: '[PIPELINE] Active Tab 1: Inputs & Materials (MM_TON_S_C | AA6082 7-Pt Bilinear + Garofalo *VISCO).',
       tone: 'accent',
     },
     {
@@ -62,6 +77,67 @@ function buildInitialLogs(modelId: ModelId): LogEntry[] {
   ];
 }
 
+const DEFAULT_PATHS: PipelinePathsState = {
+  tfrd: 'C:/sim/billet/thermal_quench.frd',
+  ccx: 'C:/calculix/ccx_dynamic.exe',
+  inpDeck: 'struct.inp',
+  outDir: './output',
+};
+
+const DEFAULT_JMAK: JmakParamsState = {
+  useTtt: true,
+  k0: 1e6,
+  Q: 130000.0,
+  n: 1.5,
+  dt: 0.1,
+  tHigh: 400.0,
+  tLow: 20.0,
+};
+
+const DEFAULT_SCALAR_MATERIAL: ScalarMaterialState = {
+  preset: 'AA6082',
+  alpha: BLUEPRINT_MATERIAL_PRESETS.AA6082.alpha,
+  beta: BLUEPRINT_MATERIAL_PRESETS.AA6082.beta,
+  tref: 20.0,
+  E: BLUEPRINT_MATERIAL_PRESETS.AA6082.E,
+  poisson: BLUEPRINT_MATERIAL_PRESETS.AA6082.poisson,
+  density: BLUEPRINT_MATERIAL_PRESETS.AA6082.density,
+  plasticEnabled: true,
+  yieldStress: BLUEPRINT_MATERIAL_PRESETS.AA6082.yieldStress,
+  cond: BLUEPRINT_MATERIAL_PRESETS.AA6082.cond,
+  specHeat: BLUEPRINT_MATERIAL_PRESETS.AA6082.specHeat,
+};
+
+const DEFAULT_CREEP: GarofaloCreepState = {
+  enabled: true,
+  c1: 3.6e15,
+  c2: 0.025,
+  c3: 5.5,
+  c4: 32500.0,
+  toffset: 273.0,
+  cetol: 5.0e-4,
+};
+
+const DEFAULT_ANALYSIS: AnalysisSettingsState = {
+  couplingMode: 'ONE_WAY',
+  jmakCoupling: true,
+  stepType: 'VISCO',
+  nlgeom: true,
+  initialInc: 0.05,
+  totalTime: 12.5,
+  minInc: 1e-5,
+  maxInc: 0.5,
+  nsubstInit: 200,
+  nsubstMax: 2000,
+  nsubstMin: 100,
+  neqit: 50,
+  lineSearch: true,
+  dampingAlpha: 0.0,
+  dampingBeta: 0.0,
+  matrixSolver: 'PARDISO',
+  threads: 8,
+};
+
 export default function App() {
   const viewportRef = useRef<CaeViewportHandle | null>(null);
   const overlayRefs = useRef<OverlayProjectionRefs>({
@@ -69,15 +145,33 @@ export default function App() {
     csysSvg: null,
   });
 
-  // Core CAE Workbench State
+  // Core CAE Workbench State (Default top tab = Structural FEA Pipeline)
+  const [activeTopTab, setActiveTopTab] = useState<TopModuleTabId>('structural');
   const [modelId, setModelId] = useState<ModelId>('billet');
-  const [moduleMode, setModuleMode] = useState<ModuleMode>(
-    'Visualization / Post-Processing'
-  );
   const [activeField, setActiveField] = useState<FieldId>('NT11');
   const [timeNorm, setTimeNorm] = useState<number>(0);
   const [activeFrameIndex, setActiveFrameIndex] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+
+  // Structural FEA Pipeline Inputs & Materials + Analysis State (MM_TON_S_C)
+  const [paths, setPaths] = useState<PipelinePathsState>(DEFAULT_PATHS);
+  const [jmak, setJmak] = useState<JmakParamsState>(DEFAULT_JMAK);
+  const [constitutiveMode, setConstitutiveMode] =
+    useState<ConstitutiveMode>('bilinear');
+  const [hardeningLaw, setHardeningLaw] = useState<HardeningLaw>('ISOTROPIC');
+  const [scalarMaterial, setScalarMaterial] = useState<ScalarMaterialState>(
+    DEFAULT_SCALAR_MATERIAL
+  );
+  const [bilinearRows, setBilinearRows] = useState<BilinearTempRow[]>(
+    () => DEFAULT_BILINEAR_ROWS.map((r) => ({ ...r }))
+  );
+  const [multilinearRows, setMultilinearRows] = useState<MultilinearTempRow[]>(
+    () => DEFAULT_MULTILINEAR_ROWS.map((r) => ({ ...r }))
+  );
+  const [creepState, setCreepState] =
+    useState<GarofaloCreepState>(DEFAULT_CREEP);
+  const [analysisState, setAnalysisState] =
+    useState<AnalysisSettingsState>(DEFAULT_ANALYSIS);
 
   // Viewport Display State
   const [renderMode, setRenderMode] = useState<RenderMode>('shaded-edges');
@@ -105,11 +199,10 @@ export default function App() {
   // UI Dock State & Telemetry
   const [treeOpen, setTreeOpen] = useState<boolean>(true);
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<InspectorTabId>('fields');
+  const [activeTab, setActiveTab] = useState<InspectorTabId>('inputs');
   const [logOpen, setLogOpen] = useState<boolean>(true);
   const [selectedTreeItem, setSelectedTreeItem] =
-    useState<TreeSelectionId>('field-NT11');
-  const [fps, setFps] = useState<number>(60.0);
+    useState<TreeSelectionId>('inputs-root');
   const [cursor, setCursor] = useState<CursorReadout>({
     active: false,
     xMm: 0,
@@ -189,44 +282,247 @@ export default function App() {
     [addLog]
   );
 
-  const handleSelectModule = useCallback(
-    (m: ModuleMode) => {
-      setModuleMode(m);
-      if (m === 'Mesh & Boundary Conditions') {
+  const handleSelectTopTab = useCallback(
+    (tab: TopModuleTabId) => {
+      setActiveTopTab(tab);
+      if (tab === 'structural') {
+        setActiveTab('inputs');
+        if (!selectedTreeItem.startsWith('inputs-')) {
+          setSelectedTreeItem('inputs-root');
+        }
+      } else if (tab === 'post') {
+        setActiveTab('fields');
+        setShowContour(true);
+        setSelectedTreeItem(`field-${activeField}` as TreeSelectionId);
+      }
+      addLog(`[TAB] Switched to ${tab}`, 'info');
+    },
+    [activeField, selectedTreeItem, addLog]
+  );
+
+  const handleSelectInspectorTab = useCallback(
+    (tab: InspectorTabId) => {
+      setActiveTab(tab);
+      if (tab === 'inputs') {
+        if (!selectedTreeItem.startsWith('inputs-')) {
+          setSelectedTreeItem('inputs-root');
+        }
+      } else if (tab === 'mesh') {
         setRenderMode('shaded-edges');
         setShowBcs(true);
-        setShowContour(false);
-        setActiveTab('mesh');
-      } else if (m === 'Visualization / Post-Processing') {
-        setShowContour(true);
-        setActiveTab('fields');
-      } else if (m === 'Step Definition') {
+        setSelectedTreeItem('parts');
+      } else if (tab === 'step') {
         setShowBcs(true);
-        setIsPlaying(true);
-        setActiveTab('step');
-      } else if (m === 'Material Calibration (JMAK)') {
-        setActiveField('SDV1');
+        setSelectedTreeItem('step');
+      } else if (tab === 'fields') {
         setShowContour(true);
-        setSelectedTreeItem('field-SDV1');
-        setActiveTab('materials');
+        setSelectedTreeItem(`field-${activeField}` as TreeSelectionId);
       }
-      addLog(`[MODULE] ${m}`, 'accent');
+    },
+    [activeField, selectedTreeItem]
+  );
+
+  const handleSelectPreset = useCallback(
+    (preset: MaterialPresetId) => {
+      if (preset === 'Custom') {
+        setScalarMaterial((prev) => ({ ...prev, preset: 'Custom' }));
+        addLog('[MATERIAL] Switched alloy profile to Custom.', 'info');
+        return;
+      }
+      const p = BLUEPRINT_MATERIAL_PRESETS[preset];
+      setScalarMaterial((prev) => ({
+        ...prev,
+        preset,
+        alpha: p.alpha,
+        beta: p.beta,
+        E: p.E,
+        poisson: p.poisson,
+        density: p.density,
+        yieldStress: p.yieldStress,
+        cond: p.cond,
+        specHeat: p.specHeat,
+      }));
+      addLog(
+        `[MATERIAL] Loaded ${preset} preset (MM_TON_S_C | E=${p.E} MPa, Yield=${p.yieldStress} MPa).`,
+        'success'
+      );
     },
     [addLog]
   );
 
-  const handleSelectInspectorTab = useCallback((tab: InspectorTabId) => {
-    setActiveTab(tab);
-    if (tab === 'fields') {
-      setModuleMode('Visualization / Post-Processing');
-    } else if (tab === 'mesh') {
-      setModuleMode('Mesh & Boundary Conditions');
-    } else if (tab === 'step') {
-      setModuleMode('Step Definition');
-    } else if (tab === 'materials') {
-      setModuleMode('Material Calibration (JMAK)');
-    }
-  }, []);
+  const handleSavePresetJson = useCallback(() => {
+    const payload = {
+      _unit_system: 'MM_TON_S_C',
+      _tfrd: paths.tfrd,
+      _ccx: paths.ccx,
+      _output_deck_input: paths.inpDeck,
+      _output_dir: paths.outDir,
+      str_use_ttt_check: jmak.useTtt,
+      str_k0_val: jmak.k0,
+      str_q_val: jmak.Q,
+      str_n_val: jmak.n,
+      str_dt_val: jmak.dt,
+      str_t_high_val: jmak.tHigh,
+      str_t_low_val: jmak.tLow,
+      _mat_preset: scalarMaterial.preset,
+      _mat_behavior_mode: constitutiveMode,
+      _nonlinear_mat_state: constitutiveMode !== 'linear',
+      _hardening_law: hardeningLaw,
+      _scalar_material: scalarMaterial,
+      _bilinear_rows: bilinearRows,
+      _multilinear_rows: multilinearRows,
+      _garofalo_creep: creepState,
+      _analysis_settings: analysisState,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${scalarMaterial.preset}_${constitutiveMode}_preset.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    addLog(
+      `[PRESET] Exported ${scalarMaterial.preset}_${constitutiveMode}_preset.json`,
+      'success'
+    );
+  }, [
+    paths,
+    jmak,
+    scalarMaterial,
+    constitutiveMode,
+    hardeningLaw,
+    bilinearRows,
+    multilinearRows,
+    creepState,
+    analysisState,
+    addLog,
+  ]);
+
+  const handleLoadPresetJson = useCallback(
+    (file: File) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || '{}'));
+          if (typeof data._tfrd === 'string' || typeof data._ccx === 'string') {
+            setPaths((prev) => ({
+              tfrd: typeof data._tfrd === 'string' ? data._tfrd : prev.tfrd,
+              ccx: typeof data._ccx === 'string' ? data._ccx : prev.ccx,
+              inpDeck:
+                typeof data._output_deck_input === 'string'
+                  ? data._output_deck_input
+                  : prev.inpDeck,
+              outDir:
+                typeof data._output_dir === 'string'
+                  ? data._output_dir
+                  : prev.outDir,
+            }));
+          }
+          setJmak((prev) => ({
+            useTtt:
+              typeof data.str_use_ttt_check === 'boolean'
+                ? data.str_use_ttt_check
+                : prev.useTtt,
+            k0: typeof data.str_k0_val === 'number' ? data.str_k0_val : prev.k0,
+            Q: typeof data.str_q_val === 'number' ? data.str_q_val : prev.Q,
+            n: typeof data.str_n_val === 'number' ? data.str_n_val : prev.n,
+            dt: typeof data.str_dt_val === 'number' ? data.str_dt_val : prev.dt,
+            tHigh:
+              typeof data.str_t_high_val === 'number'
+                ? data.str_t_high_val
+                : prev.tHigh,
+            tLow:
+              typeof data.str_t_low_val === 'number'
+                ? data.str_t_low_val
+                : prev.tLow,
+          }));
+          if (
+            data._mat_behavior_mode === 'linear' ||
+            data._mat_behavior_mode === 'bilinear' ||
+            data._mat_behavior_mode === 'multilinear'
+          ) {
+            setConstitutiveMode(data._mat_behavior_mode);
+          } else if (typeof data._nonlinear_mat_state === 'boolean') {
+            setConstitutiveMode(data._nonlinear_mat_state ? 'bilinear' : 'linear');
+          }
+          if (
+            data._hardening_law === 'ISOTROPIC' ||
+            data._hardening_law === 'KINEMATIC'
+          ) {
+            setHardeningLaw(data._hardening_law);
+          }
+          if (data._scalar_material && typeof data._scalar_material === 'object') {
+            setScalarMaterial((prev) => ({ ...prev, ...data._scalar_material }));
+          }
+          if (Array.isArray(data._bilinear_rows) && data._bilinear_rows.length > 0) {
+            setBilinearRows(data._bilinear_rows);
+          }
+          if (
+            Array.isArray(data._multilinear_rows) &&
+            data._multilinear_rows.length > 0
+          ) {
+            setMultilinearRows(data._multilinear_rows);
+          }
+          if (data._garofalo_creep && typeof data._garofalo_creep === 'object') {
+            setCreepState((prev) => ({ ...prev, ...data._garofalo_creep }));
+          }
+          if (
+            data._analysis_settings &&
+            typeof data._analysis_settings === 'object'
+          ) {
+            setAnalysisState((prev) => ({ ...prev, ...data._analysis_settings }));
+          }
+          addLog(`[PRESET] Loaded ${file.name} into Inputs & Materials.`, 'success');
+        } catch {
+          addLog(`[PRESET] Failed to parse JSON file: ${file.name}`, 'warn');
+        }
+      };
+      reader.readAsText(file);
+    },
+    [addLog]
+  );
+
+  const handleUpdateInp = useCallback(() => {
+    const inpText = generateCalculixInpText({
+      presetName: scalarMaterial.preset,
+      constitutiveMode,
+      hardeningLaw,
+      scalar: scalarMaterial,
+      bilinearRows,
+      multilinearRows,
+      creep: creepState,
+      analysis: analysisState,
+    });
+    const lineCount = inpText.split('\n').length;
+    const blob = new Blob([inpText], { type: 'text/plain;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const fname = (paths.inpDeck || 'struct.inp').split(/[/\\]/).pop() || 'struct.inp';
+    a.download = fname.endsWith('.inp') ? fname : `${fname}.inp`;
+    a.click();
+    URL.revokeObjectURL(url);
+    addLog(
+      `[DECK] Generated ${a.download} (${lineCount} lines, ${constitutiveMode.toUpperCase()} + ${
+        constitutiveMode !== 'linear' && creepState.enabled
+          ? 'Garofalo *VISCO'
+          : analysisState.stepType
+      }).`,
+      'success'
+    );
+  }, [
+    scalarMaterial,
+    constitutiveMode,
+    hardeningLaw,
+    bilinearRows,
+    multilinearRows,
+    creepState,
+    analysisState,
+    paths.inpDeck,
+    addLog,
+  ]);
 
   const handleSelectField = useCallback(
     (f: FieldId) => {
@@ -352,11 +648,22 @@ export default function App() {
   }, [addLog]);
 
   const handleResetAll = useCallback(() => {
+    setActiveTopTab('structural');
     setModelId('billet');
+    setActiveTab('inputs');
     setActiveField('NT11');
     setTimeNorm(0);
     setActiveFrameIndex(0);
     setIsPlaying(false);
+    setPaths(DEFAULT_PATHS);
+    setJmak(DEFAULT_JMAK);
+    setConstitutiveMode('bilinear');
+    setHardeningLaw('ISOTROPIC');
+    setScalarMaterial(DEFAULT_SCALAR_MATERIAL);
+    setBilinearRows(DEFAULT_BILINEAR_ROWS.map((r) => ({ ...r })));
+    setMultilinearRows(DEFAULT_MULTILINEAR_ROWS.map((r) => ({ ...r })));
+    setCreepState(DEFAULT_CREEP);
+    setAnalysisState(DEFAULT_ANALYSIS);
     setRenderMode('shaded-edges');
     setColorMap('rainbow');
     setViewportBg('gradient-steel');
@@ -369,9 +676,9 @@ export default function App() {
     setShowContour(true);
     setShowNodeIds(true);
     setProbes(getDefaultProbes('billet'));
-    setSelectedTreeItem('field-NT11');
+    setSelectedTreeItem('inputs-root');
     viewportRef.current?.fitAll();
-    addLog('[RESET] Restored default Billet_Quench_v4 view.', 'success');
+    addLog('[RESET] Restored default Inputs & Materials (AA6082 Billet_Quench_v4).', 'success');
   }, [addLog]);
 
   const handleCommand = useCallback(
@@ -448,101 +755,170 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleExportPng]);
 
+  const showViewportWorkspace =
+    activeTopTab === 'structural' || activeTopTab === 'post';
+
   return (
     <div className="flex flex-col h-screen w-screen bg-[#2b2d30] text-[#d8dbe0] select-none overflow-hidden text-[11px]">
-      {/* 1, 2, 3: Title Bar, Menu Bar, CAD/CAE Toolbar */}
+      {/* 1 & 2: Compact Title Bar & Main Application Tab Bar */}
       <TopMenuAndToolbar
         modelId={modelId}
-        moduleMode={moduleMode}
+        activeTopTab={activeTopTab}
         currentTime={currentTime}
-        renderMode={renderMode}
-        navTool={navTool}
-        isPerspective={isPerspective}
-        deformScale={deformScale}
-        showBcs={showBcs}
-        showCsys={showCsys}
-        showContour={showContour}
-        showNodeIds={showNodeIds}
-        cutaway={cutaway}
-        colorMap={colorMap}
-        discreteBands={discreteBands}
-        fps={fps}
-        treeOpen={treeOpen}
-        inspectorOpen={inspectorOpen}
-        logOpen={logOpen}
-        onSelectModel={handleSelectModel}
-        onSelectModule={handleSelectModule}
-        onChangeRenderMode={(m) => {
-          setRenderMode(m);
-          addLog(`[VIEW] Render mode: ${m}`, 'info');
-        }}
-        onChangeNavTool={(t) => {
-          setNavTool(t);
-          if (t === 'pivot') {
-            addLog(
-              '[VIEW] Pivot mode active: click on model to set rotation center.',
-              'accent'
-            );
-          }
-        }}
-        onCameraPreset={handleCameraPreset}
-        onFitAll={() => {
-          viewportRef.current?.fitAll();
-          addLog('[VIEW] Fit all to viewport.', 'info');
-        }}
-        onZoomIn={() => viewportRef.current?.zoomStep(0.82)}
-        onTogglePerspective={(persp) => {
-          setIsPerspective(persp);
-          addLog(
-            `[VIEW] Projection: ${persp ? 'Perspective' : 'Orthographic'}`,
-            'info'
-          );
-        }}
-        onChangeDeformScale={(scale) => {
-          setDeformScale(scale);
-          addLog(
-            `[DEFORM] Scale factor: ${scale.toFixed(3)}`,
-            'info'
-          );
-        }}
-        onToggleBcs={() => setShowBcs((v) => !v)}
-        onToggleCsys={() => setShowCsys((v) => !v)}
-        onToggleContour={() => setShowContour((v) => !v)}
-        onToggleNodeIds={() => setShowNodeIds((v) => !v)}
-        onToggleCutaway={() => {
-          setCutaway((v) => {
-            const next = !v;
-            addLog(
-              `[SECTION] Core cutaway: ${next ? 'ON' : 'OFF'}`,
-              'accent'
-            );
-            return next;
-          });
-        }}
-        onSelectField={handleSelectField}
-        onChangeColorMap={(cm) => {
-          setColorMap(cm);
-          addLog(`[PALETTE] ${cm}`, 'info');
-        }}
-        viewportBg={viewportBg}
-        onChangeViewportBg={(bg) => {
-          setViewportBg(bg);
-          addLog(`[VIEWPORT] Background: ${bg}`, 'info');
-        }}
-        onToggleDiscreteBands={() => setDiscreteBands((v) => !v)}
-        onToggleTree={() => setTreeOpen((v) => !v)}
-        onToggleInspector={() => setInspectorOpen((v) => !v)}
+        onSelectTopTab={handleSelectTopTab}
         onToggleLog={() => setLogOpen((v) => !v)}
         onExportPng={handleExportPng}
-        onExportCsv={handleExportCsv}
         onResetAll={handleResetAll}
-        onClearProbes={handleClearUserProbes}
-        onTogglePlay={() => setIsPlaying((v) => !v)}
-        onLog={addLog}
       />
 
-      {/* 4: Main Central Workspace (Model Tree + 3D CAE Viewport) */}
-      <div className="flex flex-1 w-full overflow-hidden relative">
+      {/* Sibling Top-Level Module Panels (when not on Structural FEA Pipeline or Post Processor) */}
+      {!showViewportWorkspace && (
+        <div className="flex-1 overflow-y-auto cae-scroll bg-[#25272a] p-4">
+          <div className="max-w-3xl mx-auto bg-[#202225] border border-[#3a3d44]">
+            <div className="h-7 bg-[#2b2d30] border-b border-[#34373d] px-3 flex items-center justify-between font-semibold text-[11.5px] text-[#e6e8ec]">
+              <span>
+                {activeTopTab === 'htc'
+                  ? 'Convective HTC Predictor'
+                  : activeTopTab === 'prepomax'
+                  ? 'PrePoMax Launcher & Geometry Selector'
+                  : activeTopTab === 'jmak'
+                  ? 'JMAK Kinetics Solver (TTT / Avrami)'
+                  : 'Addons & Deck Utilities'}
+              </span>
+              <button
+                type="button"
+                onClick={() => handleSelectTopTab('structural')}
+                className="px-2.5 py-0.5 bg-[#38557a] border border-[#52739e] text-[10px] text-white font-semibold hover:bg-[#42638f]"
+              >
+                Open in Salty Solver
+              </button>
+            </div>
+            <div className="p-4 text-[11px] text-[#c8ccd2] space-y-3">
+              {activeTopTab === 'htc' && (
+                <>
+                  <div className="grid grid-cols-2 gap-3 tabular-nums">
+                    <div className="bg-[#181a1d] border border-[#34373d] p-2.5">
+                      <div className="text-[#92969f] text-[10px]">Active Film Surface</div>
+                      <div className="text-[#e6e8ec] font-semibold mt-0.5">SURF_QUENCH_EXT</div>
+                    </div>
+                    <div className="bg-[#181a1d] border border-[#34373d] p-2.5">
+                      <div className="text-[#92969f] text-[10px]">Convective Coefficient</div>
+                      <div className="text-[#e6e8ec] font-semibold mt-0.5">
+                        {MODEL_MATERIAL_PROPS[modelId].htcCoeffWm2K.toLocaleString()} W/(m2.K)
+                      </div>
+                    </div>
+                    <div className="bg-[#181a1d] border border-[#34373d] p-2.5">
+                      <div className="text-[#92969f] text-[10px]">Quench Sink Temp</div>
+                      <div className="text-[#e6e8ec] font-semibold mt-0.5">+25.0 degC</div>
+                    </div>
+                    <div className="bg-[#181a1d] border border-[#34373d] p-2.5">
+                      <div className="text-[#92969f] text-[10px]">Thermal FRD Input</div>
+                      <div className="text-[#e6e8ec] font-semibold mt-0.5 truncate">
+                        {paths.tfrd}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {activeTopTab === 'prepomax' && (
+                <div className="space-y-3">
+                  <div className="text-[#92969f]">
+                    Select active C3D8R geometry &amp; mesh database for Salty Solver:
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(['billet', 'flange', 'nozzle'] as ModelId[]).map((mId) => {
+                      const s = MODEL_SPECS[mId];
+                      const active = modelId === mId;
+                      return (
+                        <button
+                          key={mId}
+                          type="button"
+                          onClick={() => handleSelectModel(mId)}
+                          className={`p-2.5 border text-left ${
+                            active
+                              ? 'bg-[#38557a] border-[#52739e] text-white'
+                              : 'bg-[#181a1d] border-[#3a3d44] hover:bg-[#2b2d30]'
+                          }`}
+                        >
+                          <div className="font-semibold">{s.partName}</div>
+                          <div className="text-[10px] opacity-80 tabular-nums mt-0.5">
+                            {s.fileName}
+                          </div>
+                          <div className="text-[9.5px] opacity-75 tabular-nums mt-1">
+                            {s.elementsCount.toLocaleString()} Hex8 | Min J: {s.minJacobian.toFixed(3)}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {activeTopTab === 'jmak' && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-[#e6e8ec]">
+                      Isothermal / Quench JMAK Kinetics (MM_TON_S_C)
+                    </span>
+                    <label className="flex items-center gap-1.5 text-[10.5px] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={jmak.useTtt}
+                        onChange={(e) => setJmak({ ...jmak, useTtt: e.target.checked })}
+                        className="accent-[#6380a6] h-3.5 w-3.5 rounded-none"
+                      />
+                      <span>Use TTT branching model (locks k0, Q, T high/low)</span>
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 tabular-nums">
+                    <div className="bg-[#181a1d] border border-[#34373d] p-2">
+                      <div className="text-[9.5px] text-[#92969f]">k0 (s^-n)</div>
+                      <div className="text-[#e6e8ec] mt-0.5">{jmak.k0.toExponential(0)}</div>
+                    </div>
+                    <div className="bg-[#181a1d] border border-[#34373d] p-2">
+                      <div className="text-[9.5px] text-[#92969f]">Q (J/mol)</div>
+                      <div className="text-[#e6e8ec] mt-0.5">{jmak.Q}</div>
+                    </div>
+                    <div className="bg-[#181a1d] border border-[#34373d] p-2">
+                      <div className="text-[9.5px] text-[#92969f]">Avrami n</div>
+                      <div className="text-[#e6e8ec] mt-0.5">{jmak.n}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTopTab === 'addons' && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSavePresetJson}
+                    className="px-3 py-1.5 bg-[#2b2d30] border border-[#3e4147] hover:bg-[#34373d] text-[#e6e8ec]"
+                  >
+                    Export Pipeline Preset (.json)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleUpdateInp}
+                    className="px-3 py-1.5 bg-[#38557a] border border-[#52739e] text-white font-semibold hover:bg-[#42638f]"
+                  >
+                    Generate CalculiX Deck (.inp)
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3: Structural FEA Pipeline & Post Processor Workspace (kept mounted to preserve WebGL viewport context) */}
+      <div
+        className={
+          showViewportWorkspace
+            ? 'flex flex-1 w-full overflow-hidden relative'
+            : 'hidden'
+        }
+      >
         <ModelTreeSidebar
           open={treeOpen}
           modelId={modelId}
@@ -551,9 +927,28 @@ export default function App() {
           isPlaying={isPlaying}
           cutaway={cutaway}
           selectedTreeItem={selectedTreeItem}
+          constitutiveMode={constitutiveMode}
+          scalarMaterial={scalarMaterial}
+          creepState={creepState}
+          jmakState={jmak}
+          analysisState={analysisState}
           onToggleOpen={() => setTreeOpen((v) => !v)}
           onSelectTreeItem={(id) => {
             setSelectedTreeItem(id);
+            if (id.startsWith('inputs-') || id === 'materials') {
+              setActiveTab('inputs');
+            } else if (
+              id === 'parts' ||
+              id === 'set-core' ||
+              id === 'surf-quench' ||
+              id === 'bc-fixity'
+            ) {
+              setActiveTab('mesh');
+            } else if (id === 'step') {
+              setActiveTab('step');
+            } else if (id.startsWith('field-')) {
+              setActiveTab('fields');
+            }
             if (id === 'surf-quench') {
               addLog(
                 '[SURFACE] SURF_QUENCH_EXT (HTC = 12,500 W/m2.K)',
@@ -581,195 +976,225 @@ export default function App() {
           }}
         />
 
-        {/* Right Main 3D CAE Viewport */}
-        <div className="flex-1 h-full relative overflow-hidden bg-[#181a1d]">
-          <CaeViewport3D
-            ref={viewportRef}
-            modelId={modelId}
-            fieldId={activeField}
-            timeNorm={timeNorm}
-            renderMode={renderMode}
-            colorMap={colorMap}
-            viewportBg={viewportBg}
-            discreteBands={discreteBands}
-            isPerspective={isPerspective}
-            deformScale={deformScale}
-            cutaway={cutaway}
-            showBcs={showBcs}
-            showContour={showContour}
-            showNodeIds={showNodeIds}
-            highlightZone={highlightZone}
-            navTool={navTool}
-            probeMode={probeMode}
-            probeArmed={probeArmed}
-            probes={probes}
-            overlayRefs={overlayRefs}
-            onCursorReadout={setCursor}
-            onAddProbe={handleAddProbe}
-            onSetPivot={(engPos) => {
-              setNavTool('orbit');
-              addLog(
-                `[VIEW] Rotation pivot: (${engPos[0].toFixed(
-                  1
-                )}, ${engPos[1].toFixed(1)}, ${engPos[2].toFixed(1)}) mm`,
-                'accent'
-              );
-            }}
-            onFpsUpdate={setFps}
-          />
+        {/* Right Side: Top Row (Form Panel + 3D Viewport) over Bottom Message Log */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <div className="flex flex-1 w-full overflow-hidden relative">
+            {/* Center-Left Form & Settings Panel (adjacent to Left Navigation Rail) */}
+            <ModuleCardsDock
+              open={inspectorOpen}
+              activeTab={activeTab}
+              modelId={modelId}
+              activeField={activeField}
+              activeFrameIndex={activeFrameIndex}
+              currentTime={currentTime}
+              timeNorm={timeNorm}
+              isPlaying={isPlaying}
+              renderMode={renderMode}
+              colorMap={colorMap}
+              viewportBg={viewportBg}
+              discreteBands={discreteBands}
+              isPerspective={isPerspective}
+              deformScale={deformScale}
+              cutaway={cutaway}
+              showBcs={showBcs}
+              showCsys={showCsys}
+              showContour={showContour}
+              showNodeIds={showNodeIds}
+              probeMode={probeMode}
+              probeArmed={probeArmed}
+              probes={probes}
+              cursor={cursor}
+              selectedTreeItem={selectedTreeItem}
+              paths={paths}
+              jmak={jmak}
+              constitutiveMode={constitutiveMode}
+              hardeningLaw={hardeningLaw}
+              scalarMaterial={scalarMaterial}
+              bilinearRows={bilinearRows}
+              multilinearRows={multilinearRows}
+              creepState={creepState}
+              analysisState={analysisState}
+              onChangePaths={setPaths}
+              onChangeJmak={setJmak}
+              onChangeConstitutiveMode={(mode) => {
+                setConstitutiveMode(mode);
+                addLog(`[MATERIAL] Constitutive mode: ${mode.toUpperCase()}`, 'accent');
+              }}
+              onChangeHardeningLaw={setHardeningLaw}
+              onSelectPreset={handleSelectPreset}
+              onChangeScalarMaterial={setScalarMaterial}
+              onChangeBilinearRows={setBilinearRows}
+              onChangeMultilinearRows={setMultilinearRows}
+              onChangeCreepState={setCreepState}
+              onChangeAnalysisState={setAnalysisState}
+              onSavePresetJson={handleSavePresetJson}
+              onLoadPresetJson={handleLoadPresetJson}
+              onUpdateInp={handleUpdateInp}
+              onToggleOpen={() => setInspectorOpen((v) => !v)}
+              onSelectTab={handleSelectInspectorTab}
+              onSelectModel={handleSelectModel}
+              onSelectField={handleSelectField}
+              onSelectFrame={handleSelectFrame}
+              onStepFrame={handleStepFrame}
+              onTogglePlay={() => setIsPlaying((v) => !v)}
+              onChangeRenderMode={(m) => {
+                setRenderMode(m);
+                addLog(`[VIEW] Render mode: ${m}`, 'info');
+              }}
+              onChangeColorMap={(cm) => {
+                setColorMap(cm);
+                addLog(`[PALETTE] ${cm}`, 'info');
+              }}
+              onChangeViewportBg={(bg) => {
+                setViewportBg(bg);
+                addLog(`[VIEWPORT] Background: ${bg}`, 'info');
+              }}
+              onToggleDiscreteBands={() => setDiscreteBands((v) => !v)}
+              onToggleContour={() => setShowContour((v) => !v)}
+              onTogglePerspective={(persp) => {
+                setIsPerspective(persp);
+                addLog(
+                  `[VIEW] Projection: ${persp ? 'Perspective' : 'Orthographic'}`,
+                  'info'
+                );
+              }}
+              onChangeDeformScale={(scale) => {
+                setDeformScale(scale);
+                addLog(`[DEFORM] Scale factor: ${scale.toFixed(3)}`, 'info');
+              }}
+              onToggleCutaway={() => {
+                setCutaway((v) => {
+                  const next = !v;
+                  addLog(`[SECTION] Core cutaway: ${next ? 'ON' : 'OFF'}`, 'accent');
+                  return next;
+                });
+              }}
+              onToggleBcs={() => setShowBcs((v) => !v)}
+              onToggleCsys={() => setShowCsys((v) => !v)}
+              onSelectTreeItem={setSelectedTreeItem}
+              onSelectProbeMode={(mode) => {
+                setProbeMode(mode);
+                if (mode === 'nodes' || mode === 'elements') {
+                  setProbeArmed(true);
+                }
+                addLog(`[PROBE] Mode: ${mode.toUpperCase()}`, 'info');
+              }}
+              onToggleProbeArmed={() => setProbeArmed((v) => !v)}
+              onToggleNodeIds={() => setShowNodeIds((v) => !v)}
+              onClearUserProbes={handleClearUserProbes}
+              onExportCsv={handleExportCsv}
+              onExportPng={handleExportPng}
+              onExportLogs={handleExportLogs}
+              onLog={addLog}
+            />
 
-          <ViewportHudOverlays
-            modelId={modelId}
-            fieldId={activeField}
-            currentTime={currentTime}
-            timeNorm={timeNorm}
-            deformScale={deformScale}
-            colorMap={colorMap}
-            viewportBg={viewportBg}
-            discreteBands={discreteBands}
-            showCsys={showCsys}
-            showContour={showContour}
-            showNodeIds={showNodeIds}
-            probeMode={probeMode}
-            probeArmed={probeArmed}
-            isPlaying={isPlaying}
-            probes={probes}
-            overlayRefs={overlayRefs}
-            onCameraPreset={handleCameraPreset}
-            onToggleDiscreteBands={() => setDiscreteBands((v) => !v)}
-            onCycleColorMap={() => {
-              setColorMap((c) =>
-                c === 'rainbow'
-                  ? 'viridis'
-                  : c === 'viridis'
-                  ? 'inferno'
-                  : 'rainbow'
-              );
-            }}
-            onCycleViewportBg={() => {
-              const order: ViewportBgMode[] = [
-                'gradient-steel',
-                'gradient-graphite',
-                'solid-dark',
-                'solid-slate',
-                'solid-light',
-              ];
-              setViewportBg((prev) => {
-                const next = order[(order.indexOf(prev) + 1) % order.length];
-                addLog(`[VIEWPORT] Background: ${next}`, 'info');
-                return next;
-              });
-            }}
-            onSelectProbeMode={(mode) => {
-              setProbeMode(mode);
-              if (mode === 'nodes' || mode === 'elements') {
-                setProbeArmed(true);
-              }
-              addLog(`[PROBE] Mode: ${mode.toUpperCase()}`, 'info');
-            }}
-            onToggleProbeArmed={() => setProbeArmed((v) => !v)}
-            onClearUserProbes={handleClearUserProbes}
-            onExportCsv={handleExportCsv}
-            onTogglePlay={() => setIsPlaying((v) => !v)}
-            onStepFrame={handleStepFrame}
+            {/* Top-Right Main 3D CAE Viewport */}
+            <div className="flex-1 h-full relative overflow-hidden bg-[#181a1d]">
+              <CaeViewport3D
+                ref={viewportRef}
+                modelId={modelId}
+                fieldId={activeField}
+                timeNorm={timeNorm}
+                renderMode={renderMode}
+                colorMap={colorMap}
+                viewportBg={viewportBg}
+                discreteBands={discreteBands}
+                isPerspective={isPerspective}
+                deformScale={deformScale}
+                cutaway={cutaway}
+                showBcs={showBcs}
+                showContour={showContour}
+                showNodeIds={showNodeIds}
+                highlightZone={highlightZone}
+                navTool={navTool}
+                probeMode={probeMode}
+                probeArmed={probeArmed}
+                probes={probes}
+                overlayRefs={overlayRefs}
+                onCursorReadout={setCursor}
+                onAddProbe={handleAddProbe}
+                onSetPivot={(engPos) => {
+                  setNavTool('orbit');
+                  addLog(
+                    `[VIEW] Rotation pivot: (${engPos[0].toFixed(
+                      1
+                    )}, ${engPos[1].toFixed(1)}, ${engPos[2].toFixed(1)}) mm`,
+                    'accent'
+                  );
+                }}
+                onFpsUpdate={() => {}}
+              />
+
+              <ViewportHudOverlays
+                modelId={modelId}
+                fieldId={activeField}
+                currentTime={currentTime}
+                timeNorm={timeNorm}
+                deformScale={deformScale}
+                colorMap={colorMap}
+                viewportBg={viewportBg}
+                discreteBands={discreteBands}
+                showCsys={showCsys}
+                showContour={showContour}
+                showNodeIds={showNodeIds}
+                probeMode={probeMode}
+                probeArmed={probeArmed}
+                isPlaying={isPlaying}
+                probes={probes}
+                overlayRefs={overlayRefs}
+                onCameraPreset={handleCameraPreset}
+                onToggleDiscreteBands={() => setDiscreteBands((v) => !v)}
+                onCycleColorMap={() => {
+                  setColorMap((c) =>
+                    c === 'rainbow'
+                      ? 'viridis'
+                      : c === 'viridis'
+                      ? 'inferno'
+                      : 'rainbow'
+                  );
+                }}
+                onCycleViewportBg={() => {
+                  const order: ViewportBgMode[] = [
+                    'gradient-steel',
+                    'gradient-graphite',
+                    'solid-dark',
+                    'solid-slate',
+                    'solid-light',
+                  ];
+                  setViewportBg((prev) => {
+                    const next = order[(order.indexOf(prev) + 1) % order.length];
+                    addLog(`[VIEWPORT] Background: ${next}`, 'info');
+                    return next;
+                  });
+                }}
+                onSelectProbeMode={(mode) => {
+                  setProbeMode(mode);
+                  if (mode === 'nodes' || mode === 'elements') {
+                    setProbeArmed(true);
+                  }
+                  addLog(`[PROBE] Mode: ${mode.toUpperCase()}`, 'info');
+                }}
+                onToggleProbeArmed={() => setProbeArmed((v) => !v)}
+                onClearUserProbes={handleClearUserProbes}
+                onExportCsv={handleExportCsv}
+                onTogglePlay={() => setIsPlaying((v) => !v)}
+                onStepFrame={handleStepFrame}
+              />
+            </div>
+          </div>
+
+          {/* Bottom Console Pane spanning under Form Panel + 3D Viewport */}
+          <MessageLogPane
+            open={logOpen}
+            logs={logs}
+            cursor={cursor}
+            activeField={activeField}
+            onClearLogs={() => setLogs([])}
+            onExportLogs={handleExportLogs}
+            onCommand={handleCommand}
           />
         </div>
-
-        {/* Right Tabbed Workbench Cards Dock */}
-        <ModuleCardsDock
-          open={inspectorOpen}
-          activeTab={activeTab}
-          modelId={modelId}
-          activeField={activeField}
-          activeFrameIndex={activeFrameIndex}
-          currentTime={currentTime}
-          timeNorm={timeNorm}
-          isPlaying={isPlaying}
-          renderMode={renderMode}
-          colorMap={colorMap}
-          viewportBg={viewportBg}
-          discreteBands={discreteBands}
-          isPerspective={isPerspective}
-          deformScale={deformScale}
-          cutaway={cutaway}
-          showBcs={showBcs}
-          showCsys={showCsys}
-          showContour={showContour}
-          showNodeIds={showNodeIds}
-          probeMode={probeMode}
-          probeArmed={probeArmed}
-          probes={probes}
-          cursor={cursor}
-          selectedTreeItem={selectedTreeItem}
-          onToggleOpen={() => setInspectorOpen((v) => !v)}
-          onSelectTab={handleSelectInspectorTab}
-          onSelectModel={handleSelectModel}
-          onSelectField={handleSelectField}
-          onSelectFrame={handleSelectFrame}
-          onStepFrame={handleStepFrame}
-          onTogglePlay={() => setIsPlaying((v) => !v)}
-          onChangeRenderMode={(m) => {
-            setRenderMode(m);
-            addLog(`[VIEW] Render mode: ${m}`, 'info');
-          }}
-          onChangeColorMap={(cm) => {
-            setColorMap(cm);
-            addLog(`[PALETTE] ${cm}`, 'info');
-          }}
-          onChangeViewportBg={(bg) => {
-            setViewportBg(bg);
-            addLog(`[VIEWPORT] Background: ${bg}`, 'info');
-          }}
-          onToggleDiscreteBands={() => setDiscreteBands((v) => !v)}
-          onToggleContour={() => setShowContour((v) => !v)}
-          onTogglePerspective={(persp) => {
-            setIsPerspective(persp);
-            addLog(
-              `[VIEW] Projection: ${persp ? 'Perspective' : 'Orthographic'}`,
-              'info'
-            );
-          }}
-          onChangeDeformScale={(scale) => {
-            setDeformScale(scale);
-            addLog(`[DEFORM] Scale factor: ${scale.toFixed(3)}`, 'info');
-          }}
-          onToggleCutaway={() => {
-            setCutaway((v) => {
-              const next = !v;
-              addLog(`[SECTION] Core cutaway: ${next ? 'ON' : 'OFF'}`, 'accent');
-              return next;
-            });
-          }}
-          onToggleBcs={() => setShowBcs((v) => !v)}
-          onToggleCsys={() => setShowCsys((v) => !v)}
-          onSelectTreeItem={setSelectedTreeItem}
-          onSelectProbeMode={(mode) => {
-            setProbeMode(mode);
-            if (mode === 'nodes' || mode === 'elements') {
-              setProbeArmed(true);
-            }
-            addLog(`[PROBE] Mode: ${mode.toUpperCase()}`, 'info');
-          }}
-          onToggleProbeArmed={() => setProbeArmed((v) => !v)}
-          onToggleNodeIds={() => setShowNodeIds((v) => !v)}
-          onClearUserProbes={handleClearUserProbes}
-          onExportCsv={handleExportCsv}
-          onExportPng={handleExportPng}
-          onExportLogs={handleExportLogs}
-          onLog={addLog}
-        />
       </div>
-
-      {/* 5 & 6: Message Log Pane & Status Bar */}
-      <MessageLogPane
-        open={logOpen}
-        logs={logs}
-        cursor={cursor}
-        activeField={activeField}
-        onClearLogs={() => setLogs([])}
-        onExportLogs={handleExportLogs}
-        onCommand={handleCommand}
-      />
     </div>
   );
 }

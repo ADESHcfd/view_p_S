@@ -488,3 +488,234 @@ export const MODEL_MATERIAL_PROPS: Record<ModelId, AlloyProperties> = {
   },
 };
 
+export interface BlueprintMaterialPreset {
+  id: 'AA6082' | 'AA6061' | 'AA6063';
+  summary: string;
+  alpha: number;
+  beta: number;
+  E: number;
+  poisson: number;
+  density: number;
+  yieldStress: number;
+  cond: number;
+  specHeat: number;
+}
+
+export const BLUEPRINT_MATERIAL_PRESETS: Record<
+  'AA6082' | 'AA6061' | 'AA6063',
+  BlueprintMaterialPreset
+> = {
+  AA6082: {
+    id: 'AA6082',
+    summary: 'Al-Mg-Si structural alloy (solutionized 525 degC, T6 quenchable)',
+    alpha: 23.0e-6,
+    beta: 0.0023,
+    E: 70000.0,
+    poisson: 0.33,
+    density: 2.7e-9,
+    yieldStress: 260.0,
+    cond: 180.0,
+    specHeat: 9.0e8,
+  },
+  AA6061: {
+    id: 'AA6061',
+    summary: 'Al-Mg-Si-Cu precipitation-hardened aerospace/tooling alloy',
+    alpha: 23.6e-6,
+    beta: 0.0021,
+    E: 68900.0,
+    poisson: 0.33,
+    density: 2.7e-9,
+    yieldStress: 276.0,
+    cond: 167.0,
+    specHeat: 8.96e8,
+  },
+  AA6063: {
+    id: 'AA6063',
+    summary: 'Al-Mg-Si high-conductivity extrusion alloy',
+    alpha: 23.4e-6,
+    beta: 0.0019,
+    E: 68900.0,
+    poisson: 0.33,
+    density: 2.7e-9,
+    yieldStress: 214.0,
+    cond: 200.0,
+    specHeat: 9.0e8,
+  },
+};
+
+export const DEFAULT_BILINEAR_ROWS = [
+  { tempC: 50, E: 70000.0, poisson: 0.33, cte: 2.34e-5, yieldStress: 260.0, tangentMod: 700.0 },
+  { tempC: 150, E: 66000.0, poisson: 0.33, cte: 2.45e-5, yieldStress: 210.0, tangentMod: 600.0 },
+  { tempC: 250, E: 58000.0, poisson: 0.34, cte: 2.56e-5, yieldStress: 110.0, tangentMod: 400.0 },
+  { tempC: 350, E: 46000.0, poisson: 0.35, cte: 2.67e-5, yieldStress: 45.0, tangentMod: 200.0 },
+  { tempC: 450, E: 31000.0, poisson: 0.36, cte: 2.78e-5, yieldStress: 18.0, tangentMod: 80.0 },
+  { tempC: 525, E: 20000.0, poisson: 0.37, cte: 2.86e-5, yieldStress: 8.0, tangentMod: 40.0 },
+  { tempC: 595, E: 10000.0, poisson: 0.38, cte: 2.94e-5, yieldStress: 5.0, tangentMod: 25.0 },
+];
+
+export const DEFAULT_MULTILINEAR_ROWS = [
+  { tempC: 20, E: 70500, poisson: 0.33, cte: 2.30e-5, yield0: 268.0, stress02: 282.0, stress05: 298.0, stress10: 312.0 },
+  { tempC: 50, E: 70000, poisson: 0.33, cte: 2.34e-5, yield0: 260.0, stress02: 274.0, stress05: 289.0, stress10: 302.0 },
+  { tempC: 100, E: 68200, poisson: 0.33, cte: 2.39e-5, yield0: 238.0, stress02: 251.0, stress05: 264.0, stress10: 275.0 },
+  { tempC: 150, E: 66000, poisson: 0.33, cte: 2.45e-5, yield0: 210.0, stress02: 222.0, stress05: 233.0, stress10: 242.0 },
+  { tempC: 200, E: 62400, poisson: 0.34, cte: 2.50e-5, yield0: 162.0, stress02: 171.0, stress05: 179.0, stress10: 186.0 },
+  { tempC: 250, E: 58000, poisson: 0.34, cte: 2.56e-5, yield0: 110.0, stress02: 118.0, stress05: 124.0, stress10: 129.0 },
+  { tempC: 300, E: 52500, poisson: 0.35, cte: 2.61e-5, yield0: 72.0, stress02: 78.0, stress05: 82.0, stress10: 85.0 },
+  { tempC: 350, E: 46000, poisson: 0.35, cte: 2.67e-5, yield0: 45.0, stress02: 49.0, stress05: 52.0, stress10: 54.0 },
+  { tempC: 400, E: 38800, poisson: 0.36, cte: 2.72e-5, yield0: 28.0, stress02: 30.5, stress05: 32.5, stress10: 34.0 },
+  { tempC: 450, E: 31000, poisson: 0.36, cte: 2.78e-5, yield0: 18.0, stress02: 19.6, stress05: 21.0, stress10: 22.0 },
+  { tempC: 480, E: 26400, poisson: 0.37, cte: 2.81e-5, yield0: 13.0, stress02: 14.2, stress05: 15.2, stress10: 16.0 },
+  { tempC: 525, E: 20000, poisson: 0.37, cte: 2.86e-5, yield0: 8.0, stress02: 8.8, stress05: 9.5, stress10: 10.0 },
+  { tempC: 550, E: 15800, poisson: 0.38, cte: 2.90e-5, yield0: 6.2, stress02: 6.8, stress05: 7.3, stress10: 7.7 },
+];
+
+export const TREF_QUICK_PRESETS = [
+  { tempC: 20, label: '20 C' },
+  { tempC: 175, label: '175 C' },
+  { tempC: 480, label: '480 C' },
+  { tempC: 525, label: '525 C Solutionizing' },
+];
+
+export function computePlasticSlopeH(E: number, tangentMod: number): number {
+  if (E <= tangentMod || tangentMod <= 0) return 0;
+  return (E * tangentMod) / (E - tangentMod);
+}
+
+export function generateCalculixInpText(params: {
+  presetName: string;
+  constitutiveMode: 'linear' | 'bilinear' | 'multilinear';
+  hardeningLaw: 'ISOTROPIC' | 'KINEMATIC';
+  scalar: {
+    alpha: number;
+    beta: number;
+    tref: number;
+    E: number;
+    poisson: number;
+    density: number;
+    plasticEnabled: boolean;
+    yieldStress: number;
+    cond: number;
+    specHeat: number;
+  };
+  bilinearRows: typeof DEFAULT_BILINEAR_ROWS;
+  multilinearRows: typeof DEFAULT_MULTILINEAR_ROWS;
+  creep: {
+    enabled: boolean;
+    c1: number;
+    c2: number;
+    c3: number;
+    c4: number;
+    toffset: number;
+    cetol: number;
+  };
+  analysis: {
+    couplingMode: 'ONE_WAY' | 'TWO_WAY';
+    stepType: 'STATIC' | 'DYNAMIC' | 'VISCO';
+    nlgeom: boolean;
+    initialInc: number;
+    totalTime: number;
+    minInc: number;
+    maxInc: number;
+    neqit: number;
+    lineSearch: boolean;
+  };
+}): string {
+  const {
+    presetName,
+    constitutiveMode,
+    hardeningLaw,
+    scalar,
+    bilinearRows,
+    multilinearRows,
+    creep,
+    analysis,
+  } = params;
+
+  const lines: string[] = [
+    `** Unit System: MM_TON_S_C (mm, tonne, s, degC, N, MPa)`,
+    `*MATERIAL, NAME=${presetName}_MAT`,
+    `*DENSITY`,
+    ` ${scalar.density.toExponential(3)}`,
+  ];
+
+  if (constitutiveMode === 'linear') {
+    lines.push(`*ELASTIC`);
+    lines.push(` ${scalar.E.toFixed(1)}, ${scalar.poisson.toFixed(3)}`);
+    lines.push(`*EXPANSION, ZERO=${scalar.tref.toFixed(1)}`);
+    lines.push(` ${scalar.alpha.toExponential(3)}`);
+    if (scalar.plasticEnabled) {
+      lines.push(`*PLASTIC, HARDENING=${hardeningLaw}`);
+      lines.push(` ${scalar.yieldStress.toFixed(1)}, 0.0`);
+    }
+  } else if (constitutiveMode === 'bilinear') {
+    lines.push(`*ELASTIC`);
+    bilinearRows.forEach((r) => {
+      lines.push(` ${r.E.toFixed(1)}, ${r.poisson.toFixed(3)}, ${r.tempC.toFixed(1)}`);
+    });
+    lines.push(`*EXPANSION, ZERO=${scalar.tref.toFixed(1)}`);
+    bilinearRows.forEach((r) => {
+      lines.push(` ${r.cte.toExponential(3)}, ${r.tempC.toFixed(1)}`);
+    });
+    lines.push(`*PLASTIC, HARDENING=${hardeningLaw}`);
+    bilinearRows.forEach((r) => {
+      const H = computePlasticSlopeH(r.E, r.tangentMod);
+      const stressAt01 = r.yieldStress + H * 0.01;
+      lines.push(` ${r.yieldStress.toFixed(2)}, 0.0, ${r.tempC.toFixed(1)}`);
+      lines.push(` ${stressAt01.toFixed(2)}, 0.01, ${r.tempC.toFixed(1)}`);
+    });
+  } else {
+    lines.push(`*ELASTIC`);
+    multilinearRows.forEach((r) => {
+      lines.push(` ${r.E.toFixed(1)}, ${r.poisson.toFixed(3)}, ${r.tempC.toFixed(1)}`);
+    });
+    lines.push(`*EXPANSION, ZERO=${scalar.tref.toFixed(1)}`);
+    multilinearRows.forEach((r) => {
+      lines.push(` ${r.cte.toExponential(3)}, ${r.tempC.toFixed(1)}`);
+    });
+    lines.push(`*PLASTIC, HARDENING=${hardeningLaw}`);
+    multilinearRows.forEach((r) => {
+      lines.push(` ${r.yield0.toFixed(1)}, 0.000, ${r.tempC.toFixed(1)}`);
+      lines.push(` ${r.stress02.toFixed(1)}, 0.002, ${r.tempC.toFixed(1)}`);
+      lines.push(` ${r.stress05.toFixed(1)}, 0.005, ${r.tempC.toFixed(1)}`);
+      lines.push(` ${r.stress10.toFixed(1)}, 0.010, ${r.tempC.toFixed(1)}`);
+    });
+  }
+
+  if (constitutiveMode !== 'linear' && creep.enabled) {
+    lines.push(`** Garofalo Implicit Creep (TOFFSET=${creep.toffset.toFixed(1)} K)`);
+    lines.push(`*CREEP, LAW=HYPERBOLIC`);
+    lines.push(
+      ` ${creep.c1.toExponential(3)}, ${creep.c2}, ${creep.c3}, ${creep.c4.toFixed(1)}`
+    );
+  }
+
+  if (analysis.couplingMode === 'TWO_WAY') {
+    lines.push(`*CONDUCTIVITY`);
+    lines.push(` ${scalar.cond.toFixed(1)}`);
+    lines.push(`*SPECIFIC HEAT`);
+    lines.push(` ${scalar.specHeat.toExponential(3)}`);
+  }
+
+  lines.push(`** Phase Transformation Strain Beta = ${scalar.beta.toFixed(4)} (1/X)`);
+  lines.push(
+    `*STEP, NLGEOM=${analysis.nlgeom ? 'YES' : 'NO'}, INC=${analysis.neqit}`
+  );
+  if (constitutiveMode !== 'linear' && creep.enabled) {
+    lines.push(`*VISCO, CETOL=${creep.cetol.toExponential(2)}`);
+  } else {
+    lines.push(`*${analysis.stepType}`);
+  }
+  lines.push(
+    ` ${analysis.initialInc}, ${analysis.totalTime}, ${analysis.minInc.toExponential(
+      1
+    )}, ${analysis.maxInc}`
+  );
+  if (analysis.lineSearch) {
+    lines.push(`*CONTROLS, PARAMETERS=LINE SEARCH`);
+  }
+  lines.push(`*END STEP`);
+
+  return lines.join('\n');
+}
+
+

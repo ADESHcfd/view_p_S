@@ -1,0 +1,400 @@
+========================================================================================
+COMPLETE UI & INPUTS / MATERIALS ARCHITECTURE BLUEPRINT (PLAIN TEXT REFERENCE)
+Project: Thermo-Structural FEA Pipeline + JMAK Phase Kinetics (CalculiX / PyQt6)
+Unit System: MM_TON_S_C (mm, tonne, s, degC, N, MPa, mJ/[tonne*K])
+========================================================================================
+
+
+========================================================================================
+1. MASTER APPLICATION HIERARCHY & TREE MAP
+========================================================================================
+
+JmakDesktopUI (QMainWindow — src/jmak_ui_desktop.py)
+│  [Top-Right Tab Corner Badge: self.status_indicator — flashing yellow solver status]
+│
+├── [TOP TAB 1] Convective HTC Predictor (self.tab_htc)
+│   ├── Left Scroll Panel (Inputs)
+│   │   ├── CollapsibleSection 1: "Fluid & Bath Properties"
+│   │   │   ├── Quench Medium Preset (Water, Polymer PAG, Oil, Air, Custom)
+│   │   │   ├── Bath Temperature (degC), Agitation Velocity (m/s)
+│   │   │   └── Fluid Thermophysical Overrides (rho, mu, k, cp, h_fg, sigma, T_sat)
+│   │   ├── CollapsibleSection 2: "Workpiece Geometry & Orientation"
+│   │   │   ├── Geometry Type (Plate, Cylinder, Sphere, Complex 3D)
+│   │   │   ├── Characteristic Length / Thickness (mm)
+│   │   │   └── Orientation (Vertical, Horizontal Up/Down, Inclined)
+│   │   ├── CollapsibleSection 3: "Thermal Conditions & Material"
+│   │   │   ├── Initial Part Temperature (degC), Surface Roughness / Oxide Factor
+│   │   │   └── Workpiece Alloy Preset
+│   │   └── Primary Action Button: "Calculate Convective HTC"
+│   └── Right Split Panel (Outputs)
+│       ├── Top 4 KPI Cards: Peak HTC | Film Boiling HTC | Nucleate Peak T | Leidenfrost T
+│       ├── Matplotlib Plot Canvas: Boiling Curve HTC(T_surface) + Export CSV Button
+│       └── CalculiX *FILM Boundary Card Preview + Copy Snippet Button
+│
+├── [TOP TAB 2] PrePoMax Launcher (self.tab_prepromax)
+│   └── Centered Card (560 px, #launcherCard)
+│       ├── Title: "PrePoMax Simulation Setup"
+│       ├── Executable Detection Status Label (Green if found, Red if missing)
+│       └── Action Button: "Launch PrePoMax" (opens external PrePoMax.exe)
+│
+├── [TOP TAB 3] JMAK Kinetics Solver (self.tab_jmak)
+│   ├── Left Scroll Panel (Inputs)
+│   │   ├── Group 1: "Input & Output Paths"
+│   │   │   ├── Thermal Result File (.frd)        [frd_input_path + Browse]
+│   │   │   ├── Serialized ML Model (.pkl)        [model_pkg_path + Browse]
+│   │   │   ├── Summary JSON Output (.json)       [output_json_path + Browse]
+│   │   │   ├── Converted VTU Folder              [converted_vtu_dir + Browse]
+│   │   │   └── JMAK Processed VTU Folder         [jmak_output_dir + Browse]
+│   │   ├── Group 2: "Execution Mode & Parallelism"
+│   │   │   ├── Mode Radio / Combo: Full 3D VTU + JMAK Pipeline vs Cooling Metrics Only
+│   │   │   ├── Parallel Workers SpinBox (CPU threads)
+│   │   │   └── ML Regressor Selector (Ensemble / GBR / Random Forest / XGBoost)
+│   │   ├── Group 3: "Cooling Window & JMAK / TTT Parameters"
+│   │   │   ├── Cooling Window High Temp (degC) & Low Temp (degC)
+│   │   │   ├── Avrami Exponent n, Max Integration Timestep dt (s)
+│   │   │   ├── Checkbox: "Use TTT C-Curve Branching Model"
+│   │   │   └── TTT Nose Temp (degC), Nose Span, Max Rate Constant k_max, k0, Q
+│   │   └── Action Row: [Run JMAK + Hardness Pipeline] | [Stop]
+│   └── Right Panel (Outputs)
+│       ├── Top 4 KPI Cards: Predicted Hardness (HV) | Avg Cooling Rate | t_cool | Avg Phase X
+│       ├── Sub-Tab 1: Thermal Cooling T(t) & Transformed Phase Fraction X(t) Curves
+│       ├── Sub-Tab 2: Live Execution Console Log
+│       └── Progress Bar
+│
+├── ★ [TOP TAB 4] Structural FEA Pipeline (self.tab_structural -> self.struct_tabs)
+│   │
+│   ├── ★ [SUB-TAB 4.1] Inputs & Materials (_build_struct_inputs_tab)  <-- FULL DETAIL IN SEC. 2
+│   │   ├── Left Column (File Settings + Presets + JMAK Kinetics Parameters)
+│   │   │   ├── Thermal FRD file                  [self._tfrd + Browse]
+│   │   │   ├── CalculiX executable               [self._ccx + Browse]
+│   │   │   ├── CalculiX Input Deck (.inp)        [self._output_deck_input + Browse/Set]
+│   │   │   ├── Output directory                  [self._output_dir + Browse]
+│   │   │   ├── Preset Buttons                    [Save Preset (.json)] | [Load Preset (.json)]
+│   │   │   └── GroupBox: "JMAK Kinetics Parameters"
+│   │   │       ├── Checkbox: "Use TTT branching model" [self.str_use_ttt_check]
+│   │   │       └── 3x2 Grid: k0, Q, Avrami n, Max dt, T high, T low
+│   │   │
+│   │   └── Right Column (Material Properties)
+│   │       ├── GroupBox: "Constitutive Material Model"
+│   │       │   ├── Mode Toggle Buttons:
+│   │       │   │   ├── [Linear Elastic]                          (self._btn_mat_linear)
+│   │       │   │   └── [Temp-Dep Nonlinear (Bilinear + Creep)]   (self._btn_mat_nonlinear)
+│   │       │   ├── Checkbox: "Implicit Creep (Garofalo TB,CREEP,,,8 -> *VISCO)" (self._chk_creep_mat)
+│   │       │   ├── Button: "View / Edit Temp-Dep Bilinear & Creep Tables..."    (self._btn_cfg_nonlinear)
+│   │       │   │   └── Opens Modal Dialog: NonlinearMaterialCreepDialog
+│   │       │   │       ├── Dialog Tab 1: "1. Temp-Dependent Elasticity, CTE & Bilinear Hardening"
+│   │       │   │       └── Dialog Tab 2: "2. Garofalo Creep & ANSYS Solver Controls"
+│   │       │   └── Status Banner Label (self._lbl_mat_mode_status)
+│   │       ├── Material Preset Row: [Material preset ComboBox: AA6082 / AA6061 / AA6063 / Custom]
+│   │       ├── Material Description Label (self._material_info)
+│   │       ├── 9 Scalar Material Property Rows:
+│   │       │   ├── Alpha CTE            (self._alpha)        [per degC]
+│   │       │   ├── Beta                 (self._beta)         [per phase fraction]
+│   │       │   ├── T Reference          (self._tref)         [degC]  <-> Synced w/ Sub-Tab 4.2
+│   │       │   ├── E Modulus            (self._Emod)         [MPa]
+│   │       │   ├── Poisson Ratio        (self._poisson)      [dimensionless]
+│   │       │   ├── Density              (self._density)      [tonne/mm3]
+│   │       │   ├── Checkbox: "Enable Plastic Hardening (*PLASTIC)" (self._chk_plastic)
+│   │       │   ├── Yield Strength       (self._yield_stress) [MPa]
+│   │       │   ├── Thermal Conductivity (self._cond)         [N/(s.K)]
+│   │       │   └── Specific Heat        (self._spec_heat)    [N.mm/(tonne.K)]
+│   │       └── Bottom-Right Button: [↻ Update .inp] (_regenerate_inp_only)
+│   │
+│   ├── [SUB-TAB 4.2] T_ref (Stress-Free) (_build_struct_tref_tab)
+│   │   ├── Stress-Free Reference Temp Input (self._tref_tab_input, synced 2-way with _tref)
+│   │   ├── Quick Preset Buttons: [20 degC] | [175 degC] | [480 degC] | [525 degC Solutionizing]
+│   │   └── Physics Explanation Card (eps_th = alpha * (T - T_ref))
+│   │
+│   ├── [SUB-TAB 4.3] Boundary Conditions (src/ui/bc_tab.py :: BoundaryConditionsTab)
+│   │   ├── Mesh Set Scanner Bar: Status Label + [Scan Mesh Sets (.inp/.frd)]
+│   │   ├── Global Physics & Stabilization Section:
+│   │   │   ├── Button -> GlobalPhysicsSettingsDialog (Gravity *DLOAD + NLGEOM)
+│   │   │   ├── Button -> InertiaReliefDialog (SPRING1 Grounded Soft Springs / Free-Flight)
+│   │   │   ├── Button -> AutoSupportConfigDialog (3-2-1 Minimal Kinematic Constraints)
+│   │   │   └── Method 3 Card: Checkbox + Button -> Al6082MaterialInspectorDialog (13-Temp Multilinear)
+│   │   ├── Mechanical BCs & Loads Table (6-Col QTableWidget: Active | Name | Type | Region | Step | Value)
+│   │   │   └── Toolbar: [+ Add] | [Edit] | [Duplicate] | [Delete] | [Clear]
+│   │   │       └── Opens PrePoMaxBCDialog (with QTreeWidget Property Grid) or ModernSplitBCDialog
+│   │   └── Live CalculiX .inp Boundary Card Preview Pane
+│   │
+│   ├── [SUB-TAB 4.4] Analysis Settings (_build_struct_analysis_tab)
+│   │   ├── Left Column:
+│   │   │   ├── Group: "Solver & Coupling" (Coupling Mode ONE_WAY/TWO_WAY, JMAK Coupling, Step Type STATIC/DYNAMIC/VISCO)
+│   │   │   ├── Group: "Time Incrementation" (Initial Inc, Total Time + Auto-Detect FRD, Min Inc, Max Inc)
+│   │   │   └── Group: "Rayleigh Damping (*DAMPING)" (Alpha, Beta — active for DYNAMIC)
+│   │   └── Right Column:
+│   │       ├── Group: "Output Requests (*NODE FILE / *EL FILE)" (U, NT, S, E, PEEQ/CEEQ, RF, HFL, SDV)
+│   │       ├── Group: "VTU Export & Downsampling" (Export VTU toggle, Step Stride N, Keep Final Step)
+│   │       └── Footer Button: [↻ Update .inp]
+│   │
+│   ├── [SUB-TAB 4.5] Parallelisation (_build_struct_parallel_tab)
+│   │   ├── CPU Threads Slider + SpinBox (OMP_NUM_THREADS = 1 .. logical cores)
+│   │   ├── Matrix Solver Selector (PARDISO, SPOOLES, PaStiX, Iterative Scaling, Iterative Cholesky)
+│   │   └── Hardware Summary Card
+│   │
+│   ├── [SUB-TAB 4.6] Verify Settings (_build_struct_verify_tab)
+│   │   ├── Action Row: [⟳ Update & Verify] | [Generate .inp Only (no verify)]
+│   │   └── 4-Col Verification QTableWidget: [Setting | UI Value | Value in .inp | Status]
+│   │
+│   └── [SUB-TAB 4.7] Run & Monitor (_build_struct_run_tab)
+│       ├── Top Action Bar:
+│       │   ├── [▶ Run Structural Pipeline]
+│       │   ├── [■ Stop]
+│       │   ├── [⚡ Export Solved .FRD -> VTU]
+│       │   └── [Open in Post Processor]
+│       ├── Left Panel: 8-Stage Pipeline Checklist + CalculiXDualMonitor (Console + .sta/.cvg Convergence)
+│       └── Right Panel: OutputRequestMonitorWidget (Live Min/Max Field Telemetry)
+│
+├── [TOP TAB 5] Post Processor (src/ui/post_processing_tab.py :: AntigravityPostProcessor)
+│   ├── Toolbar 1 (Main Controls): Browse | Auto Process | Manual | Warp | Wireframe | Slice | Plot Over Time | Rep | Color By | Map | Color Map Editor | External ParaView | Reset Layout
+│   ├── Toolbar 2 (VCR & Camera): Fit | +X/-X/+Y/-Y/+Z/-Z | Roll +/-90 | First/Prev/Play/Next/Last | Loop | Step SpinBox | Time Label
+│   ├── Central Viewport: RenderView1 (PyVista 3D Canvas) + Bottom Time Slider
+│   ├── Dock 1 (Left Top): Pipeline Browser (QTreeWidget)
+│   │   └── builtin:
+│   │       └── <Dataset.pvd / .vtu> [checkbox]
+│   │           ├── WarpByVector (Deformation) [checkbox]
+│   │           ├── Undeformed Wireframe       [checkbox]
+│   │           ├── Slice (Section Cut)        [checkbox]
+│   │           └── PlotOverTime (History)     [checkbox]
+│   ├── Dock 2 (Left Bottom): QTabWidget
+│   │   ├── Tab 1: Properties (Apply / Reset + Warp Scale + Slice Origin/Normal + Representation/Opacity)
+│   │   └── Tab 2: Information (Filename, Path, Cells, Points, Memory, X/Y/Z Bounds, Data Arrays QTreeWidget)
+│   ├── Dock 3 (Floating Dialog): Edit Color Map Palette (Preset, Custom Min/Max, Auto-Rescale, Discrete N, Log, Invert, Opacity, Legend Title)
+│   ├── Dock 4 (Bottom Tabbed, Auto-Hidden): Data Table (Point/Cell Data, Filter, CSV Export, 5-Col QTableWidget)
+│   └── Dock 5 (Bottom Tabbed): 2D History Plot (Field, Metric Max/Min/Mean/Node0, Parallel Generate, Pop-out Window)
+│
+└── [TOP TAB 6] Addons (AddonContainerWidget)
+    ├── [SUB-TAB 6.1] QFA Forward Engine (src/ui/qfa_tab.py)
+    ├── [SUB-TAB 6.2] Target Hardness Engineer (src/ui/inverse_hardness_tab.py)
+    └── [SUB-TAB 6.3] T6 Aging & Quench Optimizer (src/ui/t6_addon_tab.py)
+
+
+========================================================================================
+2. DEEP-DIVE: STRUCTURAL -> "INPUTS & MATERIALS" (EVERY CONTROL, UNIT & DEFAULT)
+========================================================================================
+Source File: src/jmak_ui_desktop.py
+  • UI Builder:                  _build_struct_inputs_tab()       (lines 4018–4395)
+  • Nonlinear/Creep Dialog:      NonlinearMaterialCreepDialog     (lines 1007–1255)
+  • Built-in Material Presets:   MATERIAL_PRESETS / MATERIAL_INFO (lines 1257–1310)
+  • Mode Enable/Disable Logic:   _set_material_behavior_mode()    (lines 5988–6160)
+
+Current Layout: 2-Column Horizontal Split (left_col | right_col)
+
+----------------------------------------------------------------------------------------
+2.1 LEFT COLUMN: FILE SETTINGS, JSON PRESETS & JMAK KINETICS PARAMETERS
+----------------------------------------------------------------------------------------
+
+[A] FILE SETTINGS
++---------------------------+--------------------------+-----------------+----------------------------------------------+
+| UI Label                  | Widget Attribute         | Widget Type     | Default & Behavior                           |
++---------------------------+--------------------------+-----------------+----------------------------------------------+
+| Thermal FRD file          | self._tfrd               | QLineEdit + Btn | Auto-detected .frd; syncs to BC tab & scans  |
+|                           |                          |                 | 100CL thermal duration into _ttime.          |
+| CalculiX executable       | self._ccx                | QLineEdit + Btn | Auto-detected ccx_dynamic.exe (Mode B/A).    |
+| CalculiX Input Deck (.inp)| self._output_deck_input  | QLineEdit + Btn | "struct.inp" (written in Output directory).  |
+| Output directory          | self._output_dir         | QLineEdit + Btn | "<workspace>/output"                         |
++---------------------------+--------------------------+-----------------+----------------------------------------------+
+
+[B] JSON CONFIGURATION PRESETS
+  • [Save Preset] (self._save_preset_btn) -> Saves all UI inputs to a .json preset file.
+  • [Load Preset] (self._load_preset_btn) -> Loads all UI inputs from a .json preset file.
+
+[C] GROUPBOX: "JMAK Kinetics Parameters"
++---------------------------+--------------------------+--------------------+------------+---------------+
+| UI Label                  | Widget Attribute         | Widget Type        | Default    | Unit          |
++---------------------------+--------------------------+--------------------+------------+---------------+
+| Use TTT branching model   | self.str_use_ttt_check   | QCheckBox          | True       | -             |
+| k0:                       | self.str_jmak_k0         | ScientificLineEdit | 1e6        | time^-n (s^-n)|
+| Q:                        | self.str_jmak_Q          | ScientificLineEdit | 130000.0   | J/mol         |
+| Avrami n:                 | self.str_jmak_n          | ScientificLineEdit | 1.5        | dimless       |
+| Max dt:                   | self.str_jmak_dt         | ScientificLineEdit | 0.1        | seconds       |
+| T high:                   | self.str_jmak_t_high     | ScientificLineEdit | 400.0      | degC          |
+| T low:                    | self.str_jmak_t_low      | ScientificLineEdit | 20.0       | degC          |
++---------------------------+--------------------------+--------------------+------------+---------------+
+* Enablement Rule: When "Use TTT branching model" is CHECKED (default), k0, Q, T high, and
+  T low are DISABLED (greyed out), leaving only Avrami n and Max dt editable.
+
+----------------------------------------------------------------------------------------
+2.2 RIGHT COLUMN: CONSTITUTIVE MODEL, PRESETS & SCALAR MATERIAL PROPERTIES
+----------------------------------------------------------------------------------------
+
+[A] GROUPBOX: "Constitutive Material Model"
+  1. Mode Toggle Buttons (mutually exclusive checkable QPushButtons):
+     • [Linear Elastic]                        -> self._btn_mat_linear     (Default: False)
+     • [Temp-Dep Nonlinear (Bilinear + Creep)] -> self._btn_mat_nonlinear  (Default: True)
+  2. Creep Toggle Checkbox:
+     • [x] "Implicit Creep (Garofalo TB,CREEP,,,8 -> *VISCO)" -> self._chk_creep_mat (Default: True)
+       (Enabled only when Temp-Dep Nonlinear mode is active.)
+  3. Table Inspector Button:
+     • [View / Edit Temp-Dep Bilinear & Creep Tables...] -> self._btn_cfg_nonlinear
+       (Opens modal NonlinearMaterialCreepDialog; stores dict in self._nonlinear_mat_state.)
+  4. Live Mode Status Label:
+     • self._lbl_mat_mode_status
+       Shows active constitutive mode, temp range (50–595 degC), *VISCO vs *STATIC, CETOL, NLGEOM, LNSRCH, NEQIT.
+
+[B] MATERIAL PRESET SELECTOR
+  • ComboBox: self._mat_preset -> ["AA6082", "AA6061", "AA6063", "Custom"]
+  • Info Label: self._material_info (displays alloy summary; editing any scalar switches combo to "Custom")
+
+  Built-In Preset Values (MM_TON_S_C):
+  +---------+-----------+--------+---------+---------+---------+-------+-------+-----------+
+  | Preset  | alpha     | beta   | E       | poisson | density | yield | cond  | spec_heat |
+  |         | (1/degC)  | (1/X)  | (MPa)   | (-)     | (t/mm3) | (MPa) |N/(s.K)|N.mm/(t.K) |
+  +---------+-----------+--------+---------+---------+---------+-------+-------+-----------+
+  | AA6082  | 23.0e-6   | 0.0023 | 70000.0 | 0.33    | 2.70e-9 | 260.0 | 180.0 | 9.00e8    |
+  | AA6061  | 23.6e-6   | 0.0021 | 68900.0 | 0.33    | 2.70e-9 | 276.0 | 167.0 | 8.96e8    |
+  | AA6063  | 23.4e-6   | 0.0019 | 68900.0 | 0.33    | 2.70e-9 | 214.0 | 200.0 | 9.00e8    |
+  +---------+-----------+--------+---------+---------+---------+-------+-------+-----------+
+
+[C] SCALAR MATERIAL PROPERTY ROWS
++--------------------------------------+--------------------+---------+------------------+----------------------------------------+
+| UI Label                             | Widget Attribute   | Default | Unit             | CalculiX Card & Enablement Rule        |
++--------------------------------------+--------------------+---------+------------------+----------------------------------------+
+| Alpha CTE                            | self._alpha        | 23e-6   | per degC         | *EXPANSION. Disabled in Nonlinear mode |
+| Beta                                 | self._beta         | 0.0023  | per phase frac.  | Phase strain beta*dX. Always enabled   |
+| T Reference                          | self._tref         | 20.0    | degC             | *EXPANSION,ZERO=. Synced w/ Sub-Tab 2  |
+| E Modulus                            | self._Emod         | 70000.0 | MPa              | *ELASTIC. Disabled in Nonlinear mode   |
+| Poisson Ratio                        | self._poisson      | 0.33    | dimensionless    | *ELASTIC. Disabled in Nonlinear mode   |
+| Density                              | self._density      | 2.7e-9  | tonne/mm3        | *DENSITY. Always enabled               |
+| [x] Enable Plastic Hardening         | self._chk_plastic  | True    | -                | *PLASTIC. Locked ON in Nonlinear mode  |
+| Yield Strength                       | self._yield_stress | 260.0   | MPa              | *PLASTIC. Disabled in Nonlinear mode   |
+| Thermal Conductivity                 | self._cond         | 180.0   | N/(s.K)          | *CONDUCTIVITY. Enabled ONLY in TWO_WAY |
+| Specific Heat                        | self._spec_heat    | 9.0e8   | N.mm/(tonne.K)   | *SPECIFIC HEAT. Enabled ONLY in TWO_WAY|
++--------------------------------------+--------------------+---------+------------------+----------------------------------------+
+
+[D] FOOTER ACTION
+  • [↻ Update .inp] -> Regenerates struct.inp immediately without running CalculiX.
+
+----------------------------------------------------------------------------------------
+2.3 MODAL DIALOG INSIDE INPUTS & MATERIALS: NonlinearMaterialCreepDialog
+----------------------------------------------------------------------------------------
+
+[DIALOG SUB-TAB 1]: "1. Temp-Dependent Elasticity, CTE & Bilinear Hardening"
+  • Hardening Law ComboBox (combo_law): ["ISOTROPIC" (default), "KINEMATIC"]
+  • Button: [Reset to ANSYS AA6082 Reference]
+  • 7-Column Editable Table (self.tbl):
+    Col 0: Temp (degC)
+    Col 1: E Modulus (MPa)         -> *ELASTIC
+    Col 2: Poisson nu (-)          -> *ELASTIC
+    Col 3: Secant CTE alpha(1/degC)-> *EXPANSION, ZERO=<T_ref>
+    Col 4: Yield sigma_y (MPa)     -> *PLASTIC (at eps_pl = 0.0)
+    Col 5: Tangent E_T (MPa)       -> Converted via H = (E * E_T) / (E - E_T)
+    Col 6: Plastic Slope H (MPa)   -> [READ-ONLY AUTO-COMPUTED COLUMN]
+
+    Default 7-Row ANSYS AA6082 Table:
+    +------+----------+---------+------------+-------------+---------------+----------------+
+    | Temp | E (MPa)  | Poisson | CTE (1/C)  | Yield (MPa) | Tangent (MPa) | Slope H (MPa)  |
+    +------+----------+---------+------------+-------------+---------------+----------------+
+    |  50  | 70000.0  |  0.33   |  2.34e-05  |    260.0    |     700.0     |     707.07     |
+    | 150  | 66000.0  |  0.33   |  2.45e-05  |    210.0    |     600.0     |     605.50     |
+    | 250  | 58000.0  |  0.34   |  2.56e-05  |    110.0    |     400.0     |     402.78     |
+    | 350  | 46000.0  |  0.35   |  2.67e-05  |     45.0    |     200.0     |     200.87     |
+    | 450  | 31000.0  |  0.36   |  2.78e-05  |     18.0    |      80.0     |      80.21     |
+    | 525  | 20000.0  |  0.37   |  2.86e-05  |      8.0    |      40.0     |      40.08     |
+    | 595  | 10000.0  |  0.38   |  2.94e-05  |      5.0    |      25.0     |      25.06     |
+    +------+----------+---------+------------+-------------+---------------+----------------+
+  • Row Buttons: [+ Add Temperature Row] | [- Remove Selected Row]
+
+[DIALOG SUB-TAB 2]: "2. Garofalo Creep & ANSYS Solver Controls"
+  Equation: eps_dot_cr = C1 * [sinh(C2 * sigma)]^C3 * exp(-C4 / (T + TOFFSET))
+  +--------------------------------------------------------+------------+---------+
+  | Parameter Label                                        | Widget     | Default |
+  +--------------------------------------------------------+------------+---------+
+  | [x] Enable Implicit Viscoplastic Creep (*VISCO)        | chk_creep  | True    |
+  | C1 — Pre-exponential Rate Factor (1/s)                 | ed_c1      | 3.6e15  |
+  | C2 — Inverse Stress Multiplier (1/MPa)                 | ed_c2      | 0.025   |
+  | C3 — Hyperbolic Sine Stress Exponent (-)               | ed_c3      | 5.5     |
+  | C4 — Activation Temperature Q/R (K)                    | ed_c4      | 32500.0 |
+  | TOFFSET — Absolute Temperature Offset (K)              | ed_toffset | 273.0   |
+  | CETOL — Visco Creep Strain Tolerance (*VISCO)          | ed_cetol   | 5.0e-4  |
+  | NSUBST Initial Substeps                                | ed_ns_init | 200     |
+  | NSUBST Maximum Substeps (Min dt)                       | ed_ns_max  | 2000    |
+  | NSUBST Minimum Substeps (Max dt)                       | ed_ns_min  | 100     |
+  | NEQIT Max Equilibrium Iterations / Increment           | ed_neqit   | 50      |
+  | [x] Enable Line Search Stabilization (LNSRCH,ON)       | chk_lnsrch | True    |
+  +--------------------------------------------------------+------------+---------+
+
+
+========================================================================================
+3. ALL QTREEWIDGETS & POPUP DIALOGS IN BOUNDARY CONDITIONS & POST PROCESSOR
+========================================================================================
+
+[A] PrePoMaxBCDialog Property Tree (src/ui/bc_dialog_treestyle.py)
+  • Top List (list_type):
+      - Fixed (Encastre Ux=Uy=Uz=0)
+      - Displacement
+      - Nodal Force (*CLOAD)
+      - Surface Pressure (*DLOAD)
+  • Middle Property Tree (self.tree_props — Columns: ["Property", "Value"]):
+      ├── Data
+      │   ├── Name                  -> QLineEdit ("New_BC")
+      │   └── Step Assignment       -> QComboBox ("Step 2 (Mechanical / Quench)", "Step 1 (Thermal)", "All Steps")
+      ├── Region
+      │   ├── Region Type           -> QComboBox ("Node Set", "Surface", "Element Set")
+      │   └── Target Identifier     -> Editable QComboBox (auto-populated from mesh sets)
+      └── [Dynamic 3rd Branch]:
+          ├── Pressure Magnitude    -> Magnitude: QDoubleSpinBox (MPa)              [if Surface Pressure]
+          ├── Degrees of Freedom    -> Distribution Mode (Total vs Per-Node)        [if Nodal Force]
+          │                         -> DOF 1 (Ux - X): CheckBox + SpinBox (N or mm) [if Force/Displacement]
+          │                         -> DOF 2 (Uy - Y): CheckBox + SpinBox (N or mm)
+          │                         -> DOF 3 (Uz - Z): CheckBox + SpinBox (N or mm)
+          └── Constraint (Encastre) -> DOF 1..3 locked checked at 0.0               [if Fixed]
+  • Bottom Context Box (lbl_description): Dynamic help & unit hint for selected tree row.
+
+[B] Other Modal Dialogs in Boundary Conditions Tab (src/ui/bc_tab.py)
+  1. GlobalPhysicsSettingsDialog: Gravity (*DLOAD, GRAV, 9810 mm/s^2, -Z/-Y/-X/Custom) + NLGEOM toggle.
+  2. InertiaReliefDialog:         Disabled vs Grounded Soft Springs (SPRING1 stiffness N/mm) vs Free-Flight.
+  3. AutoSupportConfigDialog:     3-2-1 Minimal Kinematic Constraints (6 rigid-body DOFs on 3 corner nodes).
+  4. Al6082MaterialInspectorDialog: Method 3 13-temperature multilinear plasticity table (20..550 degC).
+
+[C] Post Processor Trees (src/ui/post_processing_tab.py)
+  1. Pipeline Browser Tree (self.tree_pipeline):
+     builtin:
+       └── <dataset_name.pvd>                  [visibility checkbox]
+           ├── WarpByVector (Deformation)      [filter checkbox]
+           ├── Undeformed Wireframe            [filter checkbox]
+           ├── Slice (Section Cut)             [filter checkbox]
+           └── PlotOverTime (History)          [filter checkbox]
+  2. Information Arrays Tree (self.tree_info_arrays — Columns: ["Name", "Type", "Data Ranges"]):
+     Lists every Point Data & Cell Data field (e.g. Displacement, VonMises, NDTEMP, PEEQ, CEEQ, precip_fraction).
+
+
+========================================================================================
+4. KEY PAIN POINTS & OPPORTUNITIES FOR YOUR REDESIGN
+========================================================================================
+
+1. UNIFY THE TWO COMPETING NONLINEAR MATERIAL EDITORS:
+   - Currently, "Inputs & Materials" has Constitutive Material Model (7-temp Bilinear + Garofalo Creep),
+     while "Boundary Conditions" ALSO has "Method 3: Temp-Dependent Plasticity" (13-temp Multilinear).
+   - Redesign Idea: Put ALL material models (Linear Elastic, Temp-Dep Bilinear, Temp-Dep Multilinear,
+     and Garofalo Creep) inside ONE clean Material Editor in "Inputs & Materials".
+
+2. MERGE THE STANDALONE "T_ref (Stress-Free)" SUB-TAB INTO "INPUTS & MATERIALS":
+   - Currently, T_ref is duplicated in "Inputs & Materials" (self._tref) AND its own sub-tab (Sub-Tab 4.2).
+   - Redesign Idea: Place the quick-preset chips (20 C, 175 C, 480 C, 525 C Solutionizing) right next
+     to T_ref inside "Inputs & Materials" and remove the redundant sub-tab.
+
+3. MOVE SOLVER STEP CONTROLS OUT OF THE MATERIAL POPUP:
+   - Currently, NSUBST (200/2000/100), NEQIT (50), and Line Search are inside Tab 2 of the Material
+     Creep Dialog, NLGEOM is inside Boundary Conditions -> Global Physics, and dt increments are in
+     Analysis Settings.
+   - Redesign Idea: Keep only material constants (Elastic, CTE, Plastic, Creep C1..C4/TOFFSET) in
+     Materials, and group NLGEOM + Time Increments/NSUBST + NEQIT + Line Search in "Analysis Settings".
+
+4. REPLACE GREYED-OUT SCALAR ROWS WITH DYNAMIC STACKED / TREE MATERIAL CARDS:
+   - In Nonlinear mode (the default), 5 scalar fields (Alpha, E, Poisson, Plastic checkbox, Yield)
+     plus 2 thermal fields (Conductivity, Specific Heat) sit disabled/greyed-out while the active
+     curves are hidden inside a popup dialog.
+   - Redesign Idea: Use a PrePoMax / ANSYS Engineering Data layout:
+       • Left Pane: Material Library + Property Tree (Density, Thermal Expansion & T_ref, Elasticity,
+         Plasticity, Creep, Phase Transformation Strain Beta, Thermal Conductivity/Specific Heat).
+       • Right Pane: Inline editable table + live mini plot of E(T), Yield(T), CTE(T) for the selected
+         property node!
+
+5. BACKEND WIDGET ATTRIBUTES TO KEEP (OR ALIAS AS PROPERTIES) WHEN REFACTORING:
+   - Paths:     _tfrd, _ccx, _output_deck_input, _output_dir
+   - JMAK:      str_use_ttt_check, str_jmak_k0, str_jmak_Q, str_jmak_n, str_jmak_dt, str_jmak_t_high, str_jmak_t_low
+   - Materials: _mat_behavior_mode, _nonlinear_mat_state, _chk_creep_mat, _mat_preset,
+                _alpha, _beta, _tref, _Emod, _poisson, _density, _chk_plastic, _yield_stress, _cond, _spec_heat
+   - Proxies:   chk_nlgeom, gravity_widget, bc_tab_widget, _atype, _coupling_mode, _iinc, _ttime, _mininc, _maxinc
+========================================================================================
