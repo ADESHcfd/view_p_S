@@ -1,17 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
-  Box,
-  ExternalLink,
-  Grid2x2,
-  Layers,
-  Minus,
+  Camera,
   Moon,
-  Printer,
-  SlidersHorizontal,
-  Square,
+  RotateCcw,
   Sun,
-  Thermometer,
-  TrendingUp,
+  Terminal,
 } from 'lucide-react';
 import { MODEL_SPECS } from '../cae/physicsData';
 import { ModelId, ThemeMode, TopModuleTabId } from '../cae/types';
@@ -21,6 +14,7 @@ interface TopMenuAndToolbarProps {
   activeTopTab: TopModuleTabId;
   currentTime: number;
   theme: ThemeMode;
+  logOpen: boolean;
   onSelectTopTab: (tab: TopModuleTabId) => void;
   onChangeTheme: (theme: ThemeMode) => void;
   onToggleLog: () => void;
@@ -31,14 +25,13 @@ interface TopMenuAndToolbarProps {
 const TOP_TABS: {
   id: TopModuleTabId;
   label: string;
-  Icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
 }[] = [
-  { id: 'htc', label: 'Convective HTC Predictor', Icon: Thermometer },
-  { id: 'prepomax', label: 'PrePoMax Launcher', Icon: ExternalLink },
-  { id: 'jmak', label: 'JMAK Kinetics Solver', Icon: TrendingUp },
-  { id: 'structural', label: 'Salty Solver', Icon: Layers },
-  { id: 'post', label: 'Post Processor', Icon: Box },
-  { id: 'addons', label: 'Addons', Icon: SlidersHorizontal },
+  { id: 'htc', label: 'HTC Predictor' },
+  { id: 'prepomax', label: 'PrePoMax' },
+  { id: 'jmak', label: 'JMAK Solver' },
+  { id: 'structural', label: 'Salty Solver' },
+  { id: 'post', label: 'Post Processor' },
+  { id: 'addons', label: 'Addons' },
 ];
 
 export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = ({
@@ -46,6 +39,7 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = ({
   activeTopTab,
   currentTime,
   theme,
+  logOpen,
   onSelectTopTab,
   onChangeTheme,
   onToggleLog,
@@ -53,124 +47,115 @@ export const TopMenuAndToolbar: React.FC<TopMenuAndToolbarProps> = ({
   onResetAll,
 }) => {
   const spec = MODEL_SPECS[modelId];
-  const [isMaximized, setIsMaximized] = useState(false);
-
-  const handleToggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
-      setIsMaximized(true);
-    } else {
-      document.exitFullscreen?.().catch(() => {});
-      setIsMaximized(false);
-    }
-  };
 
   return (
-    <>
-      {/* 1. COMPACT WORKSTATION TITLE BAR */}
-      <div className="h-6 bg-[var(--cae-bar-bg)] border-b border-[var(--cae-border-outer)] flex items-center justify-between px-2 shrink-0 select-none text-[var(--cae-text-bar)]">
-        <div className="flex items-center gap-1.5 truncate">
-          <Grid2x2 size={13} strokeWidth={1.6} className="text-[var(--cae-text-muted)] shrink-0" />
-          <span className="font-semibold text-[var(--cae-text-bright)] text-[11px] whitespace-nowrap">
-            Salty Viewport
-          </span>
-          <span className="text-[var(--cae-text-dim)]">-</span>
-          <span className="text-[var(--cae-text-sub)] tabular-nums text-[10.5px] truncate">
-            {spec.fileName} | t = {currentTime.toFixed(2)} s
-          </span>
+    <header className="h-11 bg-[var(--cae-bar-bg)] border-b border-[var(--cae-border-outer)] flex items-center justify-between px-3 gap-6 shrink-0 select-none text-[var(--cae-text-bar)]">
+      {/* Zone 1: Brand Wordmark + Quiet Part Context */}
+      <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+        <div className="w-5 h-5 bg-[var(--cae-accent-bg)] flex items-center justify-center shrink-0">
+          <div className="w-2.5 h-2.5 border border-white/90 rotate-45" />
         </div>
-        <div className="flex items-center space-x-1 shrink-0 ml-4">
-          {/* Dark / Light Theme Switcher */}
-          <div
-            className="flex items-center border border-[var(--cae-border-ctrl)] bg-[var(--cae-panel-bg)] mr-1"
-            role="group"
-            aria-label="Application Theme"
-          >
-            <button
-              type="button"
-              onClick={() => onChangeTheme('dark')}
-              title="Dark Graphite Theme"
-              className={`px-1.5 h-4 flex items-center gap-1 text-[9.5px] ${
-                theme === 'dark'
-                  ? 'bg-[var(--cae-accent-bg)] text-white font-semibold'
-                  : 'text-[var(--cae-text-sub)] hover:bg-[var(--cae-btn-hover)] hover:text-[var(--cae-text-bright)]'
-              }`}
-            >
-              <Moon size={10} strokeWidth={1.7} />
-              <span>Dark</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeTheme('light')}
-              title="Light Workstation Theme"
-              className={`px-1.5 h-4 flex items-center gap-1 text-[9.5px] border-l border-[var(--cae-border-ctrl)] ${
-                theme === 'light'
-                  ? 'bg-[var(--cae-accent-bg)] text-white font-semibold'
-                  : 'text-[var(--cae-text-sub)] hover:bg-[var(--cae-btn-hover)] hover:text-[var(--cae-text-bright)]'
-              }`}
-            >
-              <Sun size={10} strokeWidth={1.7} />
-              <span>Light</span>
-            </button>
-          </div>
-
-          <button
-            className="px-1.5 h-5 flex items-center gap-1 hover:bg-[var(--cae-btn-hover)] text-[var(--cae-text-body)] text-[10px]"
-            type="button"
-            title="Export Viewport PNG (F12)"
-            onClick={onExportPng}
-          >
-            <Printer size={11} strokeWidth={1.6} />
-            <span>PNG</span>
-          </button>
-          <button
-            className="w-6 h-5 flex items-center justify-center hover:bg-[var(--cae-btn-hover)] text-[var(--cae-text-body)]"
-            type="button"
-            title="Toggle Message Log"
-            onClick={onToggleLog}
-          >
-            <Minus size={11} strokeWidth={2} />
-          </button>
-          <button
-            className="w-6 h-5 flex items-center justify-center hover:bg-[var(--cae-btn-hover)] text-[var(--cae-text-body)]"
-            type="button"
-            title={isMaximized ? 'Exit Fullscreen' : 'Maximize Viewport'}
-            onClick={handleToggleFullscreen}
-          >
-            <Square size={10} strokeWidth={1.8} />
-          </button>
-          <button
-            className="w-6 h-5 flex items-center justify-center hover:bg-[#8f3d3d] hover:text-white text-[var(--cae-text-body)] tabular-nums text-[11px]"
-            type="button"
-            title="Reset Session"
-            onClick={onResetAll}
-          >
-            x
-          </button>
-        </div>
+        <span className="font-bold tracking-tight text-[13px] text-[var(--cae-text-bright)] whitespace-nowrap">
+          Salty Solver
+        </span>
+        <span className="text-[var(--cae-border-ctrl)]">/</span>
+        <span className="text-[11px] text-[var(--cae-text-muted)] tabular-nums whitespace-nowrap hidden sm:inline">
+          {spec.partName} · t = {currentTime.toFixed(2)} s
+        </span>
       </div>
 
-      {/* 2. MAIN APPLICATION MODULE TAB BAR */}
-      <div className="h-8 bg-[var(--cae-panel-bg)] border-b border-[var(--cae-border-seam)] flex items-end px-2 gap-1 shrink-0 select-none overflow-x-auto cae-scroll">
-        {TOP_TABS.map(({ id, label, Icon }) => {
+      {/* Zone 2: Clean Architectural Module Navigation */}
+      <nav
+        aria-label="Pipeline Modules"
+        className="flex items-stretch h-full gap-1 overflow-x-auto cae-scroll"
+      >
+        {TOP_TABS.map(({ id, label }) => {
           const active = activeTopTab === id;
           return (
             <button
               key={id}
               type="button"
               onClick={() => onSelectTopTab(id)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] border-t border-l border-r whitespace-nowrap transition-none ${
+              className={`px-3 h-full flex items-center text-[11.5px] whitespace-nowrap shrink-0 border-b-2 transition-colors ${
                 active
-                  ? 'bg-[var(--cae-tab-active-bg)] border-[var(--cae-border-hud)] text-[var(--cae-text-bright)] font-semibold border-t-2 border-t-[var(--cae-accent-focus)] -mb-[1px]'
-                  : 'bg-[var(--cae-tab-idle-bg)] border-[var(--cae-border-subtle)] text-[var(--cae-text-muted)] hover:bg-[var(--cae-tab-idle-hover)] hover:text-[var(--cae-text-bright)]'
+                  ? 'border-[var(--cae-accent-bg)] text-[var(--cae-text-bright)] font-semibold'
+                  : 'border-transparent text-[var(--cae-text-muted)] hover:text-[var(--cae-text-bright)] hover:bg-[var(--cae-row-hover)]/50'
               }`}
             >
-              <Icon size={12.5} strokeWidth={1.7} className="shrink-0" />
-              <span>{label}</span>
+              {label}
             </button>
           );
         })}
+      </nav>
+
+      {/* Zone 3: Studio Utilities */}
+      <div className="flex items-center gap-1.5 shrink-0">
+        <div
+          className="flex items-center border border-[var(--cae-border-ctrl)] bg-[var(--cae-panel-bg)]"
+          role="group"
+          aria-label="Application Theme"
+        >
+          <button
+            type="button"
+            onClick={() => onChangeTheme('light')}
+            title="Light Swiss Studio Theme"
+            className={`px-2 h-6 flex items-center gap-1 text-[10px] font-medium whitespace-nowrap ${
+              theme === 'light'
+                ? 'bg-[var(--cae-accent-bg)] text-white'
+                : 'text-[var(--cae-text-sub)] hover:text-[var(--cae-text-bright)]'
+            }`}
+          >
+            <Sun size={11} strokeWidth={1.8} />
+            <span>Light</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeTheme('dark')}
+            title="Dark Architectural Slate Theme"
+            className={`px-2 h-6 flex items-center gap-1 text-[10px] font-medium border-l border-[var(--cae-border-ctrl)] whitespace-nowrap ${
+              theme === 'dark'
+                ? 'bg-[var(--cae-accent-bg)] text-white'
+                : 'text-[var(--cae-text-sub)] hover:text-[var(--cae-text-bright)]'
+            }`}
+          >
+            <Moon size={11} strokeWidth={1.8} />
+            <span>Dark</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={onToggleLog}
+          title="Toggle Bottom Console & Deck Drawer"
+          className={`px-2 h-6 border flex items-center gap-1 text-[10px] whitespace-nowrap ${
+            logOpen
+              ? 'bg-[var(--cae-frame-active)] border-[var(--cae-accent-focus)] text-[var(--cae-accent-text)] font-semibold'
+              : 'bg-[var(--cae-btn-bg)] border-[var(--cae-border-ctrl)] text-[var(--cae-text-body)] hover:text-[var(--cae-text-bright)]'
+          }`}
+        >
+          <Terminal size={11} strokeWidth={1.7} />
+          <span className="hidden md:inline">Console</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onExportPng}
+          title="Capture Viewport PNG (F12)"
+          className="px-2 h-6 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] hover:bg-[var(--cae-btn-hover)] text-[var(--cae-text-body)] hover:text-[var(--cae-text-bright)] flex items-center gap-1 text-[10px] whitespace-nowrap"
+        >
+          <Camera size={11} strokeWidth={1.7} />
+          <span className="hidden md:inline">PNG</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onResetAll}
+          title="Reset Session"
+          className="w-6 h-6 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] hover:border-rose-500/60 hover:text-rose-500 text-[var(--cae-text-muted)] flex items-center justify-center"
+        >
+          <RotateCcw size={11} strokeWidth={1.8} />
+        </button>
       </div>
-    </>
+    </header>
   );
 };

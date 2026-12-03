@@ -110,7 +110,7 @@ export const RunMonitorViewportPane: React.FC<RunMonitorViewportPaneProps> = ({
 /* ------------------------------------------------------------------ */
 /* SUBVIEW 1: CalculiX Dual Monitor (STA / CVG)                       */
 /* ------------------------------------------------------------------ */
-const DualStaCvgMonitor: React.FC<{
+export const DualStaCvgMonitor: React.FC<{
   runState: RunMonitorState;
   totalTime: number;
   hoverIdx: number | null;
@@ -476,7 +476,7 @@ const DualStaCvgMonitor: React.FC<{
 /* ------------------------------------------------------------------ */
 /* SUBVIEW 2: Output Requests Monitor (Max / Min / Avg)               */
 /* ------------------------------------------------------------------ */
-const OutputRequestsMonitor: React.FC<{
+export const OutputRequestsMonitor: React.FC<{
   runState: RunMonitorState;
   totalTime: number;
   hoverIdx: number | null;

@@ -40,7 +40,6 @@ import {
   TreeSelectionId,
   VerifySettingRow,
   ViewportBgMode,
-  ViewportStageTabId,
 } from './cae/types';
 import {
   CaeViewport3D,
@@ -48,12 +47,12 @@ import {
   OverlayProjectionRefs,
 } from './components/CaeViewport3D';
 import { MessageLogPane } from './components/MessageLogPane';
-import { ModelTreeSidebar } from './components/ModelTreeSidebar';
 import {
   InspectorTabId,
   ModuleCardsDock,
 } from './components/ModuleCardsDock';
-import { RunMonitorViewportPane } from './components/RunMonitorViewportPane';
+import { PipelineIconDock } from './components/PipelineIconDock';
+import { RightInspectorDrawer } from './components/RightInspectorDrawer';
 import { TopMenuAndToolbar } from './components/TopMenuAndToolbar';
 import { ViewportHudOverlays } from './components/ViewportHudOverlays';
 
@@ -231,8 +230,6 @@ export default function App() {
     useState<BoundaryConditionState>(DEFAULT_BC_STATE);
   const [verifyRows, setVerifyRows] = useState<VerifySettingRow[] | null>(null);
   const [runState, setRunState] = useState<RunMonitorState>(DEFAULT_RUN_MONITOR);
-  const [viewportStageTab, setViewportStageTab] =
-    useState<ViewportStageTabId>('dual-monitor');
   const runTimerRef = useRef<number | null>(null);
 
   // Theme & Viewport Display State
@@ -273,9 +270,11 @@ export default function App() {
     getDefaultProbes('billet')
   );
 
-  // UI Dock State & Telemetry
-  const [treeOpen, setTreeOpen] = useState<boolean>(true);
+  // UI Dock State & Telemetry (Swiss CAD Studio: compact dock + slide-over setup + collapsible right/bottom drawers)
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(true);
+  const [drawerPinned, setDrawerPinned] = useState<boolean>(false);
+  const [rightDrawerOpen, setRightDrawerOpen] = useState<boolean>(true);
+  const [rightDrawerWide, setRightDrawerWide] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<InspectorTabId>('inputs');
   const [logOpen, setLogOpen] = useState<boolean>(true);
   const [selectedTreeItem, setSelectedTreeItem] =
@@ -389,17 +388,41 @@ export default function App() {
       setActiveTopTab(tab);
       if (tab === 'structural') {
         setActiveTab('inputs');
+        setInspectorOpen(true);
         if (!selectedTreeItem.startsWith('inputs-')) {
           setSelectedTreeItem('inputs-root');
         }
       } else if (tab === 'post') {
         setActiveTab('fields');
+        setInspectorOpen(true);
         setShowContour(false);
         setSelectedTreeItem(`field-${activeField}` as TreeSelectionId);
       }
       addLog(`[TAB] Switched to ${tab}`, 'info');
     },
     [activeField, selectedTreeItem, addLog]
+  );
+
+  const handleSelectDockStep = useCallback(
+    (tab: InspectorTabId, treeTarget?: TreeSelectionId) => {
+      const sameTarget =
+        inspectorOpen &&
+        activeTab === tab &&
+        (tab !== 'inputs' || !treeTarget || selectedTreeItem === treeTarget);
+      if (sameTarget) {
+        setInspectorOpen(false);
+        return;
+      }
+      setInspectorOpen(true);
+      setActiveTab(tab);
+      if (treeTarget) {
+        setSelectedTreeItem(treeTarget);
+      }
+      if (tab === 'run') {
+        setRightDrawerOpen(true);
+      }
+    },
+    [inspectorOpen, activeTab, selectedTreeItem]
   );
 
   const handleSelectInspectorTab = useCallback(
@@ -723,7 +746,7 @@ export default function App() {
         `[SOLVER] Factoring stiffness matrix (${MODEL_SPECS[modelId].nodesCount.toLocaleString()} nodes)...`,
       ],
     });
-    setViewportStageTab((prev) => (prev === 'viewport' ? 'dual-monitor' : prev));
+    setRightDrawerOpen(true);
     addLog(`[RUN] Started CalculiX pipeline for ${job}.`, 'accent');
 
     let idx = 0;
@@ -1045,12 +1068,13 @@ export default function App() {
 
   return (
     <div className="flex flex-col h-screen w-screen bg-[var(--cae-app-bg)] text-[var(--cae-text-main)] select-none overflow-hidden text-[11px]">
-      {/* 1 & 2: Compact Title Bar & Main Application Tab Bar */}
+      {/* 1 & 2: Modern Swiss Studio Header */}
       <TopMenuAndToolbar
         modelId={modelId}
         activeTopTab={activeTopTab}
         currentTime={currentTime}
         theme={theme}
+        logOpen={logOpen}
         onSelectTopTab={handleSelectTopTab}
         onChangeTheme={handleChangeTheme}
         onToggleLog={() => setLogOpen((v) => !v)}
@@ -1206,56 +1230,27 @@ export default function App() {
             : 'hidden'
         }
       >
-        <ModelTreeSidebar
-          open={treeOpen}
-          modelId={modelId}
+        <PipelineIconDock
+          activeTab={activeTab}
           selectedTreeItem={selectedTreeItem}
-          constitutiveMode={constitutiveMode}
-          scalarMaterial={scalarMaterial}
-          creepState={creepState}
-          jmakState={jmak}
-          analysisState={analysisState}
-          bcState={bcState}
+          drawerOpen={inspectorOpen}
+          rightDrawerOpen={rightDrawerOpen}
+          bottomDrawerOpen={logOpen}
+          customBcCount={bcState.customItems.length}
+          threads={analysisState.threads}
           runStatus={runState.status}
-          onToggleOpen={() => setTreeOpen((v) => !v)}
-          onSelectTreeItem={(id) => {
-            setSelectedTreeItem(id);
-            if (id.startsWith('inputs-') || id === 'materials') {
-              setActiveTab('inputs');
-            } else if (id === 'bc-controls') {
-              setActiveTab('bc');
-            } else if (id === 'analysis-settings') {
-              setActiveTab('analysis');
-            } else if (id === 'parallel-settings') {
-              setActiveTab('parallel');
-            } else if (id === 'verify-settings') {
-              setActiveTab('verify');
-            } else if (id === 'run-monitor') {
-              setActiveTab('run');
-              setViewportStageTab((prev) =>
-                prev === 'viewport' ? 'dual-monitor' : prev
-              );
-            } else if (
-              id === 'parts' ||
-              id === 'set-core' ||
-              id === 'surf-quench' ||
-              id === 'bc-fixity'
-            ) {
-              setActiveTab('mesh');
-            } else if (id === 'step') {
-              setActiveTab('step');
-            } else if (id.startsWith('field-')) {
-              setActiveTab('fields');
-            }
-          }}
+          onSelectDockStep={handleSelectDockStep}
+          onToggleRightDrawer={() => setRightDrawerOpen((v) => !v)}
+          onToggleBottomDrawer={() => setLogOpen((v) => !v)}
         />
 
-        {/* Right Side: Top Row (Form Panel + 3D Viewport) over Bottom Message Log */}
-        <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Workspace Stage + Drawers */}
+        <div className="flex-1 flex flex-col overflow-hidden relative">
           <div className="flex flex-1 w-full overflow-hidden relative">
-            {/* Center-Left Form & Settings Panel (adjacent to Left Navigation Rail) */}
+            {/* Slide-Over / Pinnable Setup Drawer */}
             <ModuleCardsDock
               open={inspectorOpen}
+              pinned={drawerPinned}
               activeTab={activeTab}
               modelId={modelId}
               activeField={activeField}
@@ -1321,6 +1316,7 @@ export default function App() {
               onResetRun={handleResetRun}
               onTerminateRun={handleTerminateRun}
               onToggleOpen={() => setInspectorOpen((v) => !v)}
+              onTogglePinned={() => setDrawerPinned((v) => !v)}
               onSelectTab={handleSelectInspectorTab}
               onSelectModel={handleSelectModel}
               onSelectField={handleSelectField}
@@ -1378,15 +1374,8 @@ export default function App() {
               onLog={addLog}
             />
 
-            {/* Top-Right Main 3D CAE Viewport + Run Monitor Tabs when in Run tab */}
-            <RunMonitorViewportPane
-              showRunTabs={activeTab === 'run'}
-              activeStageTab={viewportStageTab}
-              runState={runState}
-              totalTime={analysisState.totalTime}
-              onSelectStageTab={setViewportStageTab}
-              onTerminateRun={handleTerminateRun}
-            >
+            {/* Central 3D CAE Stage (always mounted to preserve WebGL viewport context) */}
+            <div className="flex-1 h-full relative overflow-hidden bg-[var(--cae-viewport-bg)]">
               <CaeViewport3D
                 ref={viewportRef}
                 modelId={modelId}
@@ -1478,14 +1467,39 @@ export default function App() {
                 onTogglePlay={() => setIsPlaying((v) => !v)}
                 onStepFrame={handleStepFrame}
               />
-            </RunMonitorViewportPane>
+            </div>
+
+            {/* Collapsible Right Studio Inspector & Run Monitor Graphs Drawer */}
+            <RightInspectorDrawer
+              open={rightDrawerOpen}
+              wide={rightDrawerWide}
+              activeTab={activeTab}
+              modelId={modelId}
+              constitutiveMode={constitutiveMode}
+              scalarMaterial={scalarMaterial}
+              creepState={creepState}
+              bcState={bcState}
+              analysisState={analysisState}
+              verifyRows={verifyRows}
+              runState={runState}
+              onToggleOpen={() => setRightDrawerOpen((v) => !v)}
+              onToggleWide={() => setRightDrawerWide((v) => !v)}
+              onJumpToTab={(tab, treeTarget) => {
+                setInspectorOpen(true);
+                setActiveTab(tab);
+                if (treeTarget) setSelectedTreeItem(treeTarget);
+                if (tab === 'run') setRightDrawerOpen(true);
+              }}
+              onTerminateRun={handleTerminateRun}
+            />
           </div>
 
-          {/* Bottom Console Pane spanning under Form Panel + 3D Viewport */}
+          {/* Collapsible Bottom Console Drawer: Message Log | Deck Syntax Preview (*.inp) */}
           <MessageLogPane
             open={logOpen}
             logs={logs}
             inpPreviewText={inpDeckPreview}
+            onToggleOpen={() => setLogOpen((v) => !v)}
             onClearLogs={() => setLogs([])}
             onExportLogs={handleExportLogs}
             onDownloadInp={handleUpdateInp}

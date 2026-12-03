@@ -1,11 +1,12 @@
 import React from 'react';
 import {
-  PanelLeftClose,
-  PanelLeftOpen,
   Pause,
+  Pin,
+  PinOff,
   Play,
   SkipBack,
   SkipForward,
+  X,
 } from 'lucide-react';
 import {
   MODEL_MATERIAL_PROPS,
@@ -31,9 +32,11 @@ import {
   ProbeCallout,
   ProbeMode,
   RenderMode,
+  RunMonitorState,
   ScalarMaterialState,
   StepTypeId,
   TreeSelectionId,
+  VerifySettingRow,
   ViewportBgMode,
 } from '../cae/types';
 import {
@@ -44,10 +47,6 @@ import {
 } from './AnalysisParallelVerifyCards';
 import { BoundaryConditionControlsCard } from './BoundaryConditionControlsCard';
 import { InputsMaterialsCards } from './InputsMaterialsCards';
-import {
-  RunMonitorState,
-  VerifySettingRow,
-} from '../cae/types';
 
 export type InspectorTabId =
   | 'inputs'
@@ -63,6 +62,7 @@ export type InspectorTabId =
 
 interface ModuleCardsDockProps {
   open: boolean;
+  pinned: boolean;
   activeTab: InspectorTabId;
   modelId: ModelId;
   activeField: FieldId;
@@ -121,6 +121,7 @@ interface ModuleCardsDockProps {
   onTerminateRun: () => void;
   // Viewport & Post callbacks
   onToggleOpen: () => void;
+  onTogglePinned: () => void;
   onSelectTab: (tab: InspectorTabId) => void;
   onSelectModel: (id: ModelId) => void;
   onSelectField: (field: FieldId) => void;
@@ -155,9 +156,25 @@ const TABS: { id: InspectorTabId; label: string }[] = [
   { id: 'parallel', label: 'Parallelisation' },
   { id: 'verify', label: 'Verify Settings' },
   { id: 'run', label: 'Run Monitor' },
-  { id: 'mesh', label: 'Mesh/BC' },
-  { id: 'step', label: 'Analysis' },
-  { id: 'fields', label: 'Fields' },
+  { id: 'mesh', label: 'Mesh & Geometry' },
+  { id: 'step', label: 'Step Playback' },
+  { id: 'fields', label: 'Viewport Display' },
+  { id: 'probes', label: 'Probes & Export' },
+];
+
+const INPUTS_JUMP_LINKS: { id: TreeSelectionId; label: string }[] = [
+  { id: 'inputs-files', label: 'Files' },
+  { id: 'inputs-alloy', label: 'Alloy' },
+  { id: 'inputs-tref', label: 'T_ref' },
+  { id: 'inputs-elastic', label: 'Curves' },
+  { id: 'inputs-thermal', label: 'Thermal' },
+  { id: 'inputs-jmak', label: 'JMAK' },
+];
+
+const POST_SUBTABS: { id: InspectorTabId; label: string }[] = [
+  { id: 'fields', label: 'View' },
+  { id: 'mesh', label: 'Mesh' },
+  { id: 'step', label: 'Playback' },
   { id: 'probes', label: 'Probes' },
 ];
 
@@ -167,7 +184,7 @@ const Card: React.FC<{
   children: React.ReactNode;
 }> = ({ title, rightLabel, children }) => (
   <div className="bg-[var(--cae-card-bg)] border border-[var(--cae-border-card)]">
-    <div className="h-6 bg-[var(--cae-card-hdr)] border-b border-[var(--cae-border-subtle)] px-2 flex items-center justify-between text-[10.5px] font-semibold text-[var(--cae-text-main)]">
+    <div className="h-7 bg-[var(--cae-card-hdr)] border-b border-[var(--cae-border-subtle)] px-2.5 flex items-center justify-between text-[10.5px] font-semibold text-[var(--cae-text-main)]">
       <span>{title}</span>
       {rightLabel && (
         <span className="text-[9.5px] font-normal tabular-nums text-[var(--cae-text-dim)]">
@@ -175,7 +192,7 @@ const Card: React.FC<{
         </span>
       )}
     </div>
-    <div className="p-2 text-[10.5px] text-[var(--cae-text-body)]">{children}</div>
+    <div className="p-2.5 text-[10.5px] text-[var(--cae-text-body)]">{children}</div>
   </div>
 );
 
@@ -191,22 +208,11 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
   const mat = MODEL_MATERIAL_PROPS[props.modelId];
 
   if (!props.open) {
-    return (
-      <div className="w-7 bg-[var(--cae-panel-bg)] border-r border-[var(--cae-border-seam)] flex flex-col items-center py-2 shrink-0 select-none z-20">
-        <button
-          type="button"
-          onClick={props.onToggleOpen}
-          title="Expand Settings & Material Panel"
-          className="text-[var(--cae-text-sub)] hover:text-[var(--cae-text-bright)] p-1"
-        >
-          <PanelLeftOpen size={14} strokeWidth={1.6} />
-        </button>
-      </div>
-    );
+    return null;
   }
 
   const btnCls = (active: boolean) =>
-    `px-2 py-1 text-[10px] tabular-nums border text-center transition-none ${
+    `px-2 py-1 text-[10px] tabular-nums border text-center transition-colors ${
       active
         ? 'bg-[var(--cae-accent-bg)] border-[var(--cae-accent-border)] text-white font-semibold'
         : 'bg-[var(--cae-btn-bg)] border-[var(--cae-border-ctrl)] text-[var(--cae-text-body)] hover:bg-[var(--cae-btn-hover)] hover:text-[var(--cae-text-bright)]'
@@ -216,25 +222,105 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
     'w-full bg-[var(--cae-input-bg)] border border-[var(--cae-border-ctrl)] focus:border-[var(--cae-accent-focus)] text-[var(--cae-text-bright)] px-1.5 py-0.5 text-[10px] tabular-nums outline-none';
 
   const activeTabLabel =
-    TABS.find((t) => t.id === props.activeTab)?.label ?? 'Inputs & Materials';
+    props.activeTab === 'inputs' && props.selectedTreeItem === 'inputs-files'
+      ? 'File Settings'
+      : TABS.find((t) => t.id === props.activeTab)?.label ?? 'Inputs & Materials';
+
+  const isPostSubTab =
+    props.activeTab === 'mesh' ||
+    props.activeTab === 'step' ||
+    props.activeTab === 'fields' ||
+    props.activeTab === 'probes';
+
+  const drawerPositionClass = props.pinned
+    ? 'relative shrink-0 w-[395px] xl:w-[420px] border-r border-[var(--cae-border-outer)]'
+    : 'absolute top-0 left-0 bottom-0 z-20 w-[410px] max-w-[92vw] border-r border-[var(--cae-border-outer)] shadow-[6px_0_24px_rgba(0,0,0,0.22)]';
 
   return (
-    <div className="w-[365px] xl:w-[405px] bg-[var(--cae-panel-bg)] border-r border-[var(--cae-border-seam)] flex flex-col shrink-0 select-none z-20">
-      {/* Compact section header */}
-      <div className="h-6 bg-[var(--cae-card-hdr)] border-b border-[var(--cae-border-seam)] flex items-center justify-between px-2 font-semibold text-[11px] text-[var(--cae-text-main)] shrink-0">
-        <span>{activeTabLabel}</span>
-        <button
-          className="text-[var(--cae-text-muted)] hover:text-[var(--cae-text-bright)]"
-          type="button"
-          title="Collapse Settings & Material Panel"
-          onClick={props.onToggleOpen}
-        >
-          <PanelLeftClose size={13} strokeWidth={1.6} />
-        </button>
+    <aside
+      aria-label={activeTabLabel}
+      className={`${drawerPositionClass} bg-[var(--cae-panel-bg)] flex flex-col select-none`}
+    >
+      {/* Swiss Drawer Header */}
+      <div className="h-8 bg-[var(--cae-card-hdr)] border-b border-[var(--cae-border-seam)] flex items-center justify-between px-3 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="w-1.5 h-3.5 bg-[var(--cae-accent-bg)] shrink-0" />
+          <span className="font-semibold text-[11.5px] text-[var(--cae-text-bright)] truncate">
+            {activeTabLabel}
+          </span>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={props.onTogglePinned}
+            title={props.pinned ? 'Switch to Slide-Over Drawer' : 'Pin Drawer Side-by-Side'}
+            className={`p-1 border transition-colors ${
+              props.pinned
+                ? 'bg-[var(--cae-frame-active)] border-[var(--cae-accent-focus)] text-[var(--cae-accent-text)]'
+                : 'border-transparent text-[var(--cae-text-muted)] hover:text-[var(--cae-text-bright)] hover:bg-[var(--cae-row-hover)]'
+            }`}
+          >
+            {props.pinned ? <PinOff size={12} strokeWidth={1.7} /> : <Pin size={12} strokeWidth={1.7} />}
+          </button>
+          <button
+            type="button"
+            onClick={props.onToggleOpen}
+            title="Close Setup Drawer"
+            className="p-1 text-[var(--cae-text-muted)] hover:text-[var(--cae-text-bright)] hover:bg-[var(--cae-row-hover)]"
+          >
+            <X size={13} strokeWidth={1.8} />
+          </button>
+        </div>
       </div>
 
+      {/* Quick Sub-Navigation Strip for Inputs & Materials */}
+      {props.activeTab === 'inputs' && (
+        <div className="h-7 bg-[var(--cae-bar-bg)] border-b border-[var(--cae-border-subtle)] px-2 flex items-center gap-1 overflow-x-auto cae-scroll shrink-0">
+          {INPUTS_JUMP_LINKS.map((item) => {
+            const active = props.selectedTreeItem === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => props.onSelectTreeItem(item.id)}
+                className={`px-2 py-0.5 text-[9.5px] whitespace-nowrap border transition-colors ${
+                  active
+                    ? 'bg-[var(--cae-accent-bg)] border-[var(--cae-accent-border)] text-white font-semibold'
+                    : 'bg-[var(--cae-btn-bg)] border-[var(--cae-border-subtle)] text-[var(--cae-text-sub)] hover:text-[var(--cae-text-bright)]'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Quick Sub-Navigation Strip for Post Processor Inspection */}
+      {isPostSubTab && (
+        <div className="h-7 bg-[var(--cae-bar-bg)] border-b border-[var(--cae-border-subtle)] px-2 flex items-center gap-1 shrink-0">
+          {POST_SUBTABS.map((item) => {
+            const active = props.activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => props.onSelectTab(item.id)}
+                className={`px-2.5 py-0.5 text-[9.5px] whitespace-nowrap border transition-colors ${
+                  active
+                    ? 'bg-[var(--cae-accent-bg)] border-[var(--cae-accent-border)] text-white font-semibold'
+                    : 'bg-[var(--cae-btn-bg)] border-[var(--cae-border-subtle)] text-[var(--cae-text-sub)] hover:text-[var(--cae-text-bright)]'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Tab Cards Body */}
-      <div className="flex-1 overflow-y-auto cae-scroll p-2 space-y-2">
+      <div className="flex-1 overflow-y-auto cae-scroll p-2.5 space-y-2.5">
         {props.activeTab === 'inputs' && (
           <InputsMaterialsCards
             selectedTreeItem={props.selectedTreeItem}
@@ -921,6 +1007,6 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
           </>
         )}
       </div>
-    </div>
+    </aside>
   );
 };

@@ -1,143 +1,136 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Modern Swiss CAD Studio — Crisp Slate & Cobalt Theme Tokens */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --cae-app-bg: #2b2d30;
-  --cae-bar-bg: #202225;
-  --cae-panel-bg: #25272a;
-  --cae-card-bg: #202225;
-  --cae-card-alt-bg: #1b1d20;
-  --cae-card-hdr: #2b2d30;
-  --cae-row-alt: #26282b;
-  --cae-row-hover: #313337;
-  --cae-frame-active: #2d3035;
-  --cae-input-bg: #181a1d;
-  --cae-input-dis-bg: #24262a;
-  --cae-btn-bg: #2b2d30;
-  --cae-btn-hover: #34373d;
-  --cae-tab-active-bg: #2b2d30;
-  --cae-tab-idle-bg: #202225;
-  --cae-tab-idle-hover: #2a2d32;
-  --cae-log-bg: #1c1e21;
-  --cae-log-cmd-bg: #191b1e;
-  --cae-viewport-bg: #181a1d;
-  --cae-border-outer: #141517;
-  --cae-border-seam: #18191b;
-  --cae-border-subtle: #34373d;
-  --cae-border-card: #3a3d44;
-  --cae-border-ctrl: #3e4147;
-  --cae-border-hud: #484b52;
-  --cae-border-row: #2a2d32;
-  --cae-border-row-alt: #26282c;
-  --cae-border-dis: #32353b;
-  --cae-text-bright: #e6e8ec;
-  --cae-text-main: #d8dbe0;
-  --cae-text-body: #c8ccd2;
-  --cae-text-soft: #b8bcc4;
-  --cae-text-bar: #b4b8c0;
-  --cae-text-sub: #a4a8b0;
-  --cae-text-muted: #92969f;
-  --cae-text-dim: #8e939c;
-  --cae-text-faint: #8a8e97;
-  --cae-text-dis: #7a7e88;
-  --cae-text-placeholder: #5c6068;
-  --cae-accent-bg: #38557a;
-  --cae-accent-hover: #42638f;
-  --cae-accent-border: #52739e;
-  --cae-accent-focus: #5c7ea8;
-  --cae-accent-text: #8da8c7;
-  --cae-accent-subtext: #dce6f2;
-  --cae-hud-bg: rgba(32, 34, 37, 0.92);
-  --cae-svg-box: #202225;
-  --cae-svg-stroke: #565a63;
-  --cae-svg-line: #7e848e;
-  --cae-svg-axis-line: #3e4147;
-  --cae-svg-axis-stroke: #686c75;
-  --cae-curve-e: #8aa7c4;
-  --cae-curve-y: #c4ab74;
-  --cae-log-info: #a4a8b0;
-  --cae-log-success: #c8ccd2;
-  --cae-log-accent: #93b0cc;
-  --cae-log-warn: #c4ab74;
-  --cae-qt-light: #44474e;
-  --cae-qt-dark: #18191b;
-  --cae-qt-inset-dark: #161719;
-  --cae-qt-inset-light: #3c3f45;
-  --cae-scroll-track: #202225;
-  --cae-scroll-border: #161719;
-  --cae-scroll-thumb: #3e4147;
-  --cae-scroll-thumb-hover: #4f535b;
+  --cae-app-bg: #0d1117;
+  --cae-bar-bg: #11161e;
+  --cae-panel-bg: #141a23;
+  --cae-card-bg: #18202b;
+  --cae-card-alt-bg: #121821;
+  --cae-card-hdr: #1c2532;
+  --cae-row-alt: #161d27;
+  --cae-row-hover: #212b3a;
+  --cae-frame-active: #1f2a3a;
+  --cae-input-bg: #0f141c;
+  --cae-input-dis-bg: #161c26;
+  --cae-btn-bg: #1c2532;
+  --cae-btn-hover: #253142;
+  --cae-tab-active-bg: #18202b;
+  --cae-tab-idle-bg: #121720;
+  --cae-tab-idle-hover: #1b2330;
+  --cae-log-bg: #11161e;
+  --cae-log-cmd-bg: #0d1117;
+  --cae-viewport-bg: #0f151f;
+  --cae-border-outer: #232d3b;
+  --cae-border-seam: #222b38;
+  --cae-border-subtle: #283344;
+  --cae-border-card: #2e3a4d;
+  --cae-border-ctrl: #344257;
+  --cae-border-hud: #3b4b63;
+  --cae-border-row: #202836;
+  --cae-border-row-alt: #1c2430;
+  --cae-border-dis: #232c3a;
+  --cae-text-bright: #f1f5f9;
+  --cae-text-main: #e2e8f0;
+  --cae-text-body: #cbd5e1;
+  --cae-text-soft: #b3c0d1;
+  --cae-text-bar: #cbd5e1;
+  --cae-text-sub: #94a3b8;
+  --cae-text-muted: #8494a9;
+  --cae-text-dim: #7b8ba1;
+  --cae-text-faint: #6b7c93;
+  --cae-text-dis: #5b697d;
+  --cae-text-placeholder: #546275;
+  --cae-accent-bg: #2563eb;
+  --cae-accent-hover: #3b82f6;
+  --cae-accent-border: #1d4ed8;
+  --cae-accent-focus: #3b82f6;
+  --cae-accent-text: #60a5fa;
+  --cae-accent-subtext: #dbeafe;
+  --cae-hud-bg: rgba(17, 22, 30, 0.92);
+  --cae-svg-box: #141a23;
+  --cae-svg-stroke: #3b4b63;
+  --cae-svg-line: #64748b;
+  --cae-svg-axis-line: #283344;
+  --cae-svg-axis-stroke: #475569;
+  --cae-curve-e: #60a5fa;
+  --cae-curve-y: #f59e0b;
+  --cae-log-info: #94a3b8;
+  --cae-log-success: #4ade80;
+  --cae-log-accent: #60a5fa;
+  --cae-log-warn: #fbbf24;
+  --cae-scroll-track: #11161e;
+  --cae-scroll-border: #1e2633;
+  --cae-scroll-thumb: #334155;
+  --cae-scroll-thumb-hover: #475569;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --cae-app-bg: #eef1f5;
-  --cae-bar-bg: #e3e7ee;
-  --cae-panel-bg: #f4f6f9;
+  --cae-app-bg: #eef2f7;
+  --cae-bar-bg: #ffffff;
+  --cae-panel-bg: #f8fafc;
   --cae-card-bg: #ffffff;
-  --cae-card-alt-bg: #f6f8fb;
-  --cae-card-hdr: #e9edf3;
-  --cae-row-alt: #f3f5f8;
-  --cae-row-hover: #e5eaf2;
-  --cae-frame-active: #e2e8f2;
+  --cae-card-alt-bg: #f4f7fb;
+  --cae-card-hdr: #f1f5f9;
+  --cae-row-alt: #f8fafc;
+  --cae-row-hover: #eef4fc;
+  --cae-frame-active: #e8f0fe;
   --cae-input-bg: #ffffff;
-  --cae-input-dis-bg: #eef1f5;
-  --cae-btn-bg: #f2f4f7;
-  --cae-btn-hover: #e2e7ef;
+  --cae-input-dis-bg: #f1f5f9;
+  --cae-btn-bg: #f8fafc;
+  --cae-btn-hover: #ebf1f8;
   --cae-tab-active-bg: #ffffff;
-  --cae-tab-idle-bg: #e7ebf1;
-  --cae-tab-idle-hover: #dce2ec;
-  --cae-log-bg: #f8f9fb;
-  --cae-log-cmd-bg: #eef1f6;
-  --cae-viewport-bg: #dde3eb;
-  --cae-border-outer: #c2c9d4;
-  --cae-border-seam: #cdd4de;
-  --cae-border-subtle: #d8dee7;
-  --cae-border-card: #c7ced9;
-  --cae-border-ctrl: #bcc4d0;
-  --cae-border-hud: #b2bac7;
-  --cae-border-row: #e4e8ef;
-  --cae-border-row-alt: #e6eaf1;
-  --cae-border-dis: #d3d9e2;
-  --cae-text-bright: #11161d;
-  --cae-text-main: #1d232b;
-  --cae-text-body: #2d3540;
-  --cae-text-soft: #3c4553;
-  --cae-text-bar: #37404e;
-  --cae-text-sub: #4c5664;
-  --cae-text-muted: #5b6472;
-  --cae-text-dim: #656f7d;
-  --cae-text-faint: #6c7685;
-  --cae-text-dis: #8b95a3;
-  --cae-text-placeholder: #8a94a2;
-  --cae-accent-bg: #23538a;
-  --cae-accent-hover: #2b63a4;
-  --cae-accent-border: #1b4270;
-  --cae-accent-focus: #2d66a8;
-  --cae-accent-text: #1e4d82;
-  --cae-accent-subtext: #e4eef9;
-  --cae-hud-bg: rgba(255, 255, 255, 0.92);
+  --cae-tab-idle-bg: #f1f5f9;
+  --cae-tab-idle-hover: #e5ebf3;
+  --cae-log-bg: #ffffff;
+  --cae-log-cmd-bg: #f4f7fb;
+  --cae-viewport-bg: #e8eef6;
+  --cae-border-outer: #cbd5e1;
+  --cae-border-seam: #dbe3ee;
+  --cae-border-subtle: #e2e8f0;
+  --cae-border-card: #d0dae7;
+  --cae-border-ctrl: #cbd5e1;
+  --cae-border-hud: #bac6d8;
+  --cae-border-row: #eef2f7;
+  --cae-border-row-alt: #f1f5f9;
+  --cae-border-dis: #e2e8f0;
+  --cae-text-bright: #0f172a;
+  --cae-text-main: #1e293b;
+  --cae-text-body: #334155;
+  --cae-text-soft: #475569;
+  --cae-text-bar: #1e293b;
+  --cae-text-sub: #475569;
+  --cae-text-muted: #64748b;
+  --cae-text-dim: #64748b;
+  --cae-text-faint: #78869a;
+  --cae-text-dis: #94a3b8;
+  --cae-text-placeholder: #94a3b8;
+  --cae-accent-bg: #2563eb;
+  --cae-accent-hover: #1d4ed8;
+  --cae-accent-border: #1e40af;
+  --cae-accent-focus: #2563eb;
+  --cae-accent-text: #1d4ed8;
+  --cae-accent-subtext: #dbeafe;
+  --cae-hud-bg: rgba(255, 255, 255, 0.94);
   --cae-svg-box: #ffffff;
-  --cae-svg-stroke: #aeb7c4;
-  --cae-svg-line: #5b6573;
-  --cae-svg-axis-line: #bfc6d1;
-  --cae-svg-axis-stroke: #949eab;
-  --cae-curve-e: #23538a;
-  --cae-curve-y: #9a6d14;
-  --cae-log-info: #3c4654;
-  --cae-log-success: #1b5c37;
-  --cae-log-accent: #1f4f85;
-  --cae-log-warn: #8a5b10;
-  --cae-qt-light: #ffffff;
-  --cae-qt-dark: #b6beca;
-  --cae-qt-inset-dark: #b2bac7;
-  --cae-qt-inset-light: #ffffff;
-  --cae-scroll-track: #edf0f4;
-  --cae-scroll-border: #d5dce6;
-  --cae-scroll-thumb: #c0c8d4;
-  --cae-scroll-thumb-hover: #9fa9b8;
+  --cae-svg-stroke: #cbd5e1;
+  --cae-svg-line: #64748b;
+  --cae-svg-axis-line: #e2e8f0;
+  --cae-svg-axis-stroke: #94a3b8;
+  --cae-curve-e: #2563eb;
+  --cae-curve-y: #b45309;
+  --cae-log-info: #475569;
+  --cae-log-success: #15803d;
+  --cae-log-accent: #1d4ed8;
+  --cae-log-warn: #b45309;
+  --cae-scroll-track: #f1f5f9;
+  --cae-scroll-border: #e2e8f0;
+  --cae-scroll-thumb: #cbd5e1;
+  --cae-scroll-thumb-hover: #94a3b8;
 }
 
 @layer base {
@@ -151,8 +144,8 @@
     overflow: hidden;
     background-color: var(--cae-app-bg);
     color: var(--cae-text-main);
-    font-family: "Segoe UI", Tahoma, "Liberation Sans", Arial, sans-serif;
-    -webkit-font-smoothing: subpixel-antialiased;
+    font-family: "Plus Jakarta Sans", "Segoe UI", Tahoma, "Liberation Sans", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
     overscroll-behavior: none;
   }
 
@@ -162,25 +155,16 @@
   }
 }
 
-/* Classic Desktop Qt / Win32 Neutral Workstation Borders */
-.qt-raised {
-  border-top: 1px solid var(--cae-qt-light);
-  border-left: 1px solid var(--cae-qt-light);
-  border-right: 1px solid var(--cae-qt-dark);
-  border-bottom: 1px solid var(--cae-qt-dark);
-}
-
+/* Swiss Architectural Surface Hairlines (replaces legacy Qt bevels) */
+.qt-raised,
 .qt-inset {
-  border-top: 1px solid var(--cae-qt-inset-dark);
-  border-left: 1px solid var(--cae-qt-inset-dark);
-  border-right: 1px solid var(--cae-qt-inset-light);
-  border-bottom: 1px solid var(--cae-qt-inset-light);
+  border: 1px solid var(--cae-border-hud);
 }
 
-/* Native workstation scrollbars */
+/* Precision Swiss Scrollbars */
 .cae-scroll::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 .cae-scroll::-webkit-scrollbar-track {
@@ -190,7 +174,7 @@
 
 .cae-scroll::-webkit-scrollbar-thumb {
   background: var(--cae-scroll-thumb);
-  border: 1px solid var(--cae-scroll-track);
+  border-radius: 2px;
 }
 
 .cae-scroll::-webkit-scrollbar-thumb:hover {

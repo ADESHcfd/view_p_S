@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import {
   BLUEPRINT_MATERIAL_PRESETS,
   computePlasticSlopeH,
@@ -51,23 +51,50 @@ const SectionBox: React.FC<{
   title: string;
   rightLabel?: string;
   highlighted?: boolean;
+  collapsible?: boolean;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
   children: React.ReactNode;
-}> = ({ id, title, rightLabel, highlighted, children }) => (
+}> = ({
+  id,
+  title,
+  rightLabel,
+  highlighted,
+  collapsible,
+  collapsed,
+  onToggleCollapse,
+  children,
+}) => (
   <div
     id={id}
     className={`bg-[var(--cae-card-bg)] border ${
       highlighted ? 'border-[var(--cae-accent-focus)]' : 'border-[var(--cae-border-card)]'
     }`}
   >
-    <div className="h-6 bg-[var(--cae-card-hdr)] border-b border-[var(--cae-border-subtle)] px-2 flex items-center justify-between text-[11px] font-semibold text-[var(--cae-text-main)]">
-      <span>{title}</span>
+    <div
+      onClick={collapsible ? onToggleCollapse : undefined}
+      className={`h-7 bg-[var(--cae-card-hdr)] border-b border-[var(--cae-border-subtle)] px-2.5 flex items-center justify-between text-[11px] font-semibold text-[var(--cae-text-main)] ${
+        collapsible ? 'cursor-pointer hover:bg-[var(--cae-row-hover)] select-none' : ''
+      }`}
+    >
+      <span className="flex items-center gap-1.5">
+        {collapsible &&
+          (collapsed ? (
+            <ChevronRight size={13} strokeWidth={1.8} />
+          ) : (
+            <ChevronDown size={13} strokeWidth={1.8} />
+          ))}
+        <span>{title}</span>
+      </span>
       {rightLabel && (
         <span className="text-[9.5px] font-normal tabular-nums text-[var(--cae-text-dim)]">
           {rightLabel}
         </span>
       )}
     </div>
-    <div className="p-2.5 text-[10.5px] text-[var(--cae-text-body)]">{children}</div>
+    {!collapsed && (
+      <div className="p-2.5 text-[10.5px] text-[var(--cae-text-body)]">{children}</div>
+    )}
   </div>
 );
 
@@ -97,6 +124,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
 }) => {
   const [showInpPreview, setShowInpPreview] = useState<boolean>(false);
   const [tablesExpanded, setTablesExpanded] = useState<boolean>(false);
+  const [matCollapsed, setMatCollapsed] = useState<boolean>(false);
   const presetFileInputRef = useRef<HTMLInputElement | null>(null);
   const pathPickerRef = useRef<HTMLInputElement | null>(null);
   const pathPickerFieldRef = useRef<keyof PipelinePathsState>('tfrd');
@@ -433,11 +461,14 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
         </div>
       </SectionBox>
 
-      {/* 2. MATERIAL PROPERTIES CARD (Matches Bottom Form Card in User Screenshot) */}
+      {/* 2. MATERIAL PROPERTIES CARD (Collapsible) */}
       <SectionBox
         id="card-inputs-alloy"
         title="Material Properties"
-        rightLabel="MM_TON_S_C"
+        rightLabel={`${scalar.preset} · MM_TON_S_C`}
+        collapsible
+        collapsed={matCollapsed}
+        onToggleCollapse={() => setMatCollapsed((v) => !v)}
         highlighted={
           selectedTreeItem === 'inputs-alloy' ||
           selectedTreeItem === 'inputs-root' ||

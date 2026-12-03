@@ -68,44 +68,47 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
     <>
       {/* VIEWPORT TOP-LEFT GEOMETRY & MESH OVERLAY */}
       <div
-        className="absolute top-2 left-2 z-10 tabular-nums text-[10px] text-[var(--cae-text-sub)] leading-snug select-none pointer-events-none p-2 border border-[var(--cae-border-hud)]"
+        className="absolute top-3 left-3 z-10 tabular-nums text-[10px] text-[var(--cae-text-sub)] leading-snug select-none pointer-events-none px-2.5 py-2 border border-[var(--cae-border-hud)]"
         style={{ backgroundColor: 'var(--cae-hud-bg)' }}
       >
-        <div className="text-[var(--cae-text-bright)] font-semibold text-[11px] mb-0.5">
-          Salty Viewport
+        <div className="text-[var(--cae-text-bright)] font-semibold text-[11px] mb-0.5 flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 bg-[var(--cae-accent-bg)] inline-block" />
+          <span>{spec.fileName}</span>
         </div>
-        <div>Geometry: {spec.fileName}</div>
         <div>Part: {spec.partName}</div>
         <div>
-          Mesh: {spec.elementsCount.toLocaleString()} C3D8R | {spec.nodesCount.toLocaleString()} Nodes
+          Mesh: {spec.elementsCount.toLocaleString()} C3D8R · {spec.nodesCount.toLocaleString()} Nodes
         </div>
         <div>Units: MM_TON_S_C</div>
       </div>
 
       {/* VIEWPORT TOP-RIGHT CAD NAVIGATION CUBE */}
-      <div className="absolute top-2 right-2 z-10 select-none">
-        <div className="w-16 h-16 relative bg-[var(--cae-panel-bg)] qt-raised flex flex-col items-center justify-center tabular-nums text-[9px] text-[var(--cae-text-body)]">
+      <div className="absolute top-3 right-3 z-10 select-none">
+        <div
+          className="w-16 h-16 relative border border-[var(--cae-border-hud)] flex flex-col items-center justify-center tabular-nums text-[9px] text-[var(--cae-text-body)]"
+          style={{ backgroundColor: 'var(--cae-hud-bg)' }}
+        >
           <button
             type="button"
             onClick={() => onCameraPreset('TOP')}
             title="Top View (+Z)"
-            className="absolute top-0 inset-x-3 text-[8px] text-[var(--cae-curve-e)] font-semibold hover:text-[var(--cae-text-bright)] cursor-pointer"
+            className="absolute top-0.5 inset-x-3 text-[8px] text-[var(--cae-accent-text)] font-semibold hover:text-[var(--cae-text-bright)] cursor-pointer"
           >
-            +Z (TOP)
+            +Z
           </button>
           <button
             type="button"
             onClick={() => onCameraPreset('BOTTOM')}
             title="Bottom View (-Z)"
-            className="absolute bottom-0 inset-x-3 text-[8px] text-[var(--cae-text-muted)] hover:text-[var(--cae-text-bright)] cursor-pointer"
+            className="absolute bottom-0.5 inset-x-3 text-[8px] text-[var(--cae-text-muted)] hover:text-[var(--cae-text-bright)] cursor-pointer"
           >
-            -Z (BOT)
+            -Z
           </button>
           <button
             type="button"
             onClick={() => onCameraPreset('FRONT')}
             title="Front View"
-            className="absolute left-0.5 text-[8px] text-[#5c7f5e] hover:text-[var(--cae-text-bright)] cursor-pointer"
+            className="absolute left-1 text-[8px] text-[#16a34a] hover:text-[var(--cae-text-bright)] cursor-pointer"
           >
             -X
           </button>
@@ -113,7 +116,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
             type="button"
             onClick={() => onCameraPreset('RIGHT')}
             title="Right View (+X)"
-            className="absolute right-0.5 text-[8px] text-[#a85858] hover:text-[var(--cae-text-bright)] cursor-pointer"
+            className="absolute right-1 text-[8px] text-[#dc2626] hover:text-[var(--cae-text-bright)] cursor-pointer"
           >
             +X
           </button>
@@ -121,7 +124,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
             type="button"
             onClick={() => onCameraPreset('ISO')}
             title="Isometric View (1,1,1)"
-            className="font-semibold text-[10px] text-[var(--cae-text-bright)] hover:opacity-80 px-1.5 py-0.5 cursor-pointer"
+            className="font-semibold text-[10px] text-[var(--cae-text-bright)] hover:text-[var(--cae-accent-text)] px-1.5 py-0.5 cursor-pointer"
           >
             ISO
           </button>
@@ -161,7 +164,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
             />
             <text
               fill="var(--cae-text-main)"
-              fontFamily="'Segoe UI', Tahoma, Arial, sans-serif"
+              fontFamily="'Plus Jakarta Sans', 'Inter', system-ui, sans-serif"
               fontSize="8.5"
               fontWeight="bold"
               textAnchor="middle"
@@ -213,7 +216,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 />
                 <text
                   fill="var(--cae-text-bright)"
-                  fontFamily="'Segoe UI', Tahoma, Arial, sans-serif"
+                  fontFamily="'Plus Jakarta Sans', 'Inter', system-ui, sans-serif"
                   fontSize="9"
                   fontWeight="bold"
                   x="0"
@@ -224,7 +227,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 {probe.kind !== 'bc' && (
                   <text
                     fill="var(--cae-text-body)"
-                    fontFamily="'Segoe UI', Tahoma, Arial, sans-serif"
+                    fontFamily="'Plus Jakarta Sans', 'Inter', system-ui, sans-serif"
                     fontSize="8.5"
                     x="0"
                     y="0"
@@ -235,7 +238,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 {probe.detail && (
                   <text
                     fill="var(--cae-text-muted)"
-                    fontFamily="'Segoe UI', Tahoma, Arial, sans-serif"
+                    fontFamily="'Plus Jakarta Sans', 'Inter', system-ui, sans-serif"
                     fontSize="8"
                     x="0"
                     y="0"
@@ -251,7 +254,10 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
 
       {/* VIEWPORT BOTTOM-LEFT 3D COORDINATE AXIS TRIAD */}
       {showCsys && (
-        <div className="absolute bottom-2 left-2 z-10 select-none bg-[var(--cae-card-bg)] border border-[var(--cae-border-hud)] p-1.5 tabular-nums text-[9px]">
+        <div
+          className="absolute bottom-3 left-3 z-10 select-none border border-[var(--cae-border-hud)] p-1.5 tabular-nums text-[9px]"
+          style={{ backgroundColor: 'var(--cae-hud-bg)' }}
+        >
           <svg
             ref={(el) => {
               overlayRefs.current.csysSvg = el;
@@ -263,7 +269,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
           >
             <g id="csys-z">
               <line
-                stroke="#4b79a6"
+                stroke="#3b82f6"
                 strokeWidth="2"
                 x1="34"
                 y1="36"
@@ -271,8 +277,8 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 y2="12"
               />
               <text
-                fill="#4b79a6"
-                fontFamily="'Segoe UI', Tahoma, Arial, sans-serif"
+                fill="#3b82f6"
+                fontFamily="'Plus Jakarta Sans', 'Inter', system-ui, sans-serif"
                 fontSize="9"
                 fontWeight="bold"
                 x="34"
@@ -284,7 +290,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
             </g>
             <g id="csys-x">
               <line
-                stroke="#a85858"
+                stroke="#dc2626"
                 strokeWidth="2"
                 x1="34"
                 y1="36"
@@ -292,8 +298,8 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 y2="48"
               />
               <text
-                fill="#a85858"
-                fontFamily="'Segoe UI', Tahoma, Arial, sans-serif"
+                fill="#dc2626"
+                fontFamily="'Plus Jakarta Sans', 'Inter', system-ui, sans-serif"
                 fontSize="9"
                 fontWeight="bold"
                 x="60"
@@ -305,7 +311,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
             </g>
             <g id="csys-y">
               <line
-                stroke="#5b805d"
+                stroke="#16a34a"
                 strokeWidth="2"
                 x1="34"
                 y1="36"
@@ -313,8 +319,8 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
                 y2="48"
               />
               <text
-                fill="#5b805d"
-                fontFamily="'Segoe UI', Tahoma, Arial, sans-serif"
+                fill="#16a34a"
+                fontFamily="'Plus Jakarta Sans', 'Inter', system-ui, sans-serif"
                 fontSize="9"
                 fontWeight="bold"
                 x="8"
@@ -341,7 +347,10 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
       )}
 
       {/* VIEWPORT BOTTOM-RIGHT GEOMETRY & PROBE PALETTE */}
-      <div className="absolute bottom-2 right-2 z-10 select-none flex items-center gap-1 bg-[var(--cae-panel-bg)] qt-raised px-2 py-1 text-[10px] tabular-nums text-[var(--cae-text-body)]">
+      <div
+        className="absolute bottom-3 right-3 z-10 select-none flex items-center gap-1 border border-[var(--cae-border-hud)] px-2 py-1 text-[10px] tabular-nums text-[var(--cae-text-body)]"
+        style={{ backgroundColor: 'var(--cae-hud-bg)' }}
+      >
         <span className="text-[var(--cae-text-faint)]">Query:</span>
         {(
           [
@@ -355,10 +364,10 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
               key={m.id}
               type="button"
               onClick={() => onSelectProbeMode(m.id)}
-              className={`px-1.5 py-0.5 whitespace-nowrap ${
+              className={`px-1.5 py-0.5 whitespace-nowrap border ${
                 active
-                  ? 'bg-[var(--cae-log-bg)] qt-inset text-[var(--cae-text-bright)] font-semibold'
-                  : 'border border-transparent hover:bg-[var(--cae-btn-hover)] text-[var(--cae-text-body)]'
+                  ? 'bg-[var(--cae-accent-bg)] border-[var(--cae-accent-border)] text-white font-semibold'
+                  : 'border-transparent hover:bg-[var(--cae-btn-hover)] text-[var(--cae-text-body)]'
               }`}
             >
               {m.label}
@@ -370,10 +379,10 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
           type="button"
           onClick={onToggleProbeArmed}
           title="Click to arm single-click 3D probing (or hold Shift+Click)"
-          className={`px-1.5 py-0.5 whitespace-nowrap ${
+          className={`px-1.5 py-0.5 whitespace-nowrap border ${
             probeArmed
-              ? 'bg-[var(--cae-accent-bg)] qt-inset text-white'
-              : 'bg-[var(--cae-btn-bg)] qt-raised text-[var(--cae-text-sub)] hover:text-[var(--cae-text-bright)]'
+              ? 'bg-[var(--cae-accent-bg)] border-[var(--cae-accent-border)] text-white font-semibold'
+              : 'bg-[var(--cae-btn-bg)] border-[var(--cae-border-ctrl)] text-[var(--cae-text-sub)] hover:text-[var(--cae-text-bright)]'
           }`}
         >
           {probeArmed ? 'Pick: ON' : 'Pick'}
@@ -383,7 +392,7 @@ export const ViewportHudOverlays: React.FC<ViewportHudOverlaysProps> = ({
           type="button"
           onClick={onCycleViewportBg}
           title="Cycle Viewport Background (Gradient / Solid Colours)"
-          className="px-1.5 py-0.5 whitespace-nowrap bg-[var(--cae-btn-bg)] qt-raised text-[var(--cae-text-body)] hover:text-[var(--cae-text-bright)]"
+          className="px-1.5 py-0.5 whitespace-nowrap bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] text-[var(--cae-text-body)] hover:text-[var(--cae-text-bright)]"
         >
           {viewportBg.startsWith('gradient') ? 'BG: Grad' : 'BG: Solid'}
         </button>
