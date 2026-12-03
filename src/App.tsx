@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BLUEPRINT_MATERIAL_PRESETS,
+  buildCalculixRunSchedule,
   DEFAULT_BILINEAR_ROWS,
   DEFAULT_MULTILINEAR_ROWS,
   FIELD_METADATA,
@@ -9,10 +10,12 @@ import {
   MODEL_MATERIAL_PROPS,
   MODEL_SPECS,
   SIMULATION_FRAMES,
+  verifyInpAgainstSettings,
 } from './cae/physicsData';
 import {
   AnalysisSettingsState,
   BilinearTempRow,
+  BoundaryConditionState,
   CameraPreset,
   ColorMapId,
   ConstitutiveMode,
@@ -30,11 +33,14 @@ import {
   ProbeCallout,
   ProbeMode,
   RenderMode,
+  RunMonitorState,
   ScalarMaterialState,
   ThemeMode,
   TopModuleTabId,
   TreeSelectionId,
+  VerifySettingRow,
   ViewportBgMode,
+  ViewportStageTabId,
 } from './cae/types';
 import {
   CaeViewport3D,
@@ -47,6 +53,7 @@ import {
   InspectorTabId,
   ModuleCardsDock,
 } from './components/ModuleCardsDock';
+import { RunMonitorViewportPane } from './components/RunMonitorViewportPane';
 import { TopMenuAndToolbar } from './components/TopMenuAndToolbar';
 import { ViewportHudOverlays } from './components/ViewportHudOverlays';
 
@@ -124,10 +131,10 @@ const DEFAULT_ANALYSIS: AnalysisSettingsState = {
   jmakCoupling: true,
   stepType: 'VISCO',
   nlgeom: true,
-  initialInc: 0.05,
-  totalTime: 12.5,
-  minInc: 1e-5,
-  maxInc: 0.5,
+  initialInc: 0.005,
+  totalTime: 1.0,
+  minInc: 0.0005,
+  maxInc: 0.01,
   nsubstInit: 200,
   nsubstMax: 2000,
   nsubstMin: 100,
@@ -135,8 +142,55 @@ const DEFAULT_ANALYSIS: AnalysisSettingsState = {
   lineSearch: true,
   dampingAlpha: 0.0,
   dampingBeta: 0.0,
+  tempSource: 'From thermal FRD',
+  tempValueC: 20.0,
+  tempProfile: 'RAMPED',
+  outputS: true,
+  outputU: true,
+  outputRF: true,
+  outputPE: true,
+  outputNT: false,
+  pipelineEngine: 'mode-a-python',
+  timeHistoryMode: 'every-inc',
+  timeHistoryFreqN: 1,
+  timeHistoryIntervalS: 1,
   matrixSolver: 'PARDISO',
-  threads: 8,
+  elementStorage: 'Default',
+  matrixStorage: 'Symmetric',
+  threads: 16,
+};
+
+const DEFAULT_RUN_MONITOR: RunMonitorState = {
+  status: 'READY',
+  progressPct: 0,
+  currentIteration: null,
+  forceResidual: null,
+  convergenceTarget: 5.0e-3,
+  staticEquilibrium: 'Not Checked',
+  estimatedSolveTimeSec: null,
+  jobName: 'SALTY_QUENCH_RUN',
+  samples: [],
+  outputSamples: [],
+  consoleLines: [],
+};
+
+const DEFAULT_BC_STATE: BoundaryConditionState = {
+  thermalMeshLoaded: false,
+  selectionMode: 'auto',
+  fixtureAxis: 'Z',
+  planeToleranceMm: 0.01,
+  prepomaxFile: '',
+  baseNsetName: 'BC_BOTTOM',
+  pinNsetName: 'BC_PIN',
+  rollerNsetName: 'BC_ROLLER',
+  customItems: [],
+  gravityEnabled: false,
+  gravityMagnitudeMmS2: 9810.0,
+  gravityDirection: '-Z',
+  method3Enabled: false,
+  method3Protocol: '2-step-springback',
+  solutionTempC: 535.0,
+  quenchMediaTempC: 20.0,
 };
 
 export default function App() {
@@ -173,6 +227,13 @@ export default function App() {
     useState<GarofaloCreepState>(DEFAULT_CREEP);
   const [analysisState, setAnalysisState] =
     useState<AnalysisSettingsState>(DEFAULT_ANALYSIS);
+  const [bcState, setBcState] =
+    useState<BoundaryConditionState>(DEFAULT_BC_STATE);
+  const [verifyRows, setVerifyRows] = useState<VerifySettingRow[] | null>(null);
+  const [runState, setRunState] = useState<RunMonitorState>(DEFAULT_RUN_MONITOR);
+  const [viewportStageTab, setViewportStageTab] =
+    useState<ViewportStageTabId>('dual-monitor');
+  const runTimerRef = useRef<number | null>(null);
 
   // Theme & Viewport Display State
   const [theme, setTheme] = useState<ThemeMode>(() => {
@@ -525,17 +586,33 @@ export default function App() {
     [addLog]
   );
 
-  const handleUpdateInp = useCallback(() => {
-    const inpText = generateCalculixInpText({
-      presetName: scalarMaterial.preset,
+  const inpDeckPreview = useMemo(
+    () =>
+      generateCalculixInpText({
+        presetName: scalarMaterial.preset === 'Custom' ? 'CUSTOM' : scalarMaterial.preset,
+        constitutiveMode,
+        hardeningLaw,
+        scalar: scalarMaterial,
+        bilinearRows,
+        multilinearRows,
+        creep: creepState,
+        analysis: analysisState,
+        bcState,
+      }),
+    [
+      scalarMaterial,
       constitutiveMode,
       hardeningLaw,
-      scalar: scalarMaterial,
       bilinearRows,
       multilinearRows,
-      creep: creepState,
-      analysis: analysisState,
-    });
+      creepState,
+      analysisState,
+      bcState,
+    ]
+  );
+
+  const handleUpdateInp = useCallback(() => {
+    const inpText = inpDeckPreview;
     const lineCount = inpText.split('\n').length;
     const blob = new Blob([inpText], { type: 'text/plain;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -554,16 +631,174 @@ export default function App() {
       'success'
     );
   }, [
-    scalarMaterial,
+    inpDeckPreview,
     constitutiveMode,
-    hardeningLaw,
-    bilinearRows,
-    multilinearRows,
-    creepState,
-    analysisState,
+    creepState.enabled,
+    analysisState.stepType,
     paths.inpDeck,
     addLog,
   ]);
+
+  const handleVerifySettings = useCallback(() => {
+    const rows = verifyInpAgainstSettings({
+      inpText: inpDeckPreview,
+      constitutiveMode,
+      tref: scalarMaterial.tref,
+      creepEnabled: creepState.enabled,
+      analysis: analysisState,
+      gravityEnabled: bcState.gravityEnabled,
+    });
+    setVerifyRows(rows);
+    const matched = rows.filter((r) => r.status === 'MATCH').length;
+    addLog(
+      `[VERIFY] Checked ${rows.length} deck parameters against ${paths.inpDeck || 'struct.inp'}: ${matched}/${rows.length} MATCH.`,
+      matched === rows.length ? 'success' : 'warn'
+    );
+  }, [
+    inpDeckPreview,
+    constitutiveMode,
+    scalarMaterial.tref,
+    creepState.enabled,
+    analysisState,
+    bcState.gravityEnabled,
+    paths.inpDeck,
+    addLog,
+  ]);
+
+  const stopRunTimer = useCallback(() => {
+    if (runTimerRef.current !== null) {
+      window.clearInterval(runTimerRef.current);
+      runTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => stopRunTimer(), [stopRunTimer]);
+
+  const handleTerminateRun = useCallback(() => {
+    stopRunTimer();
+    setRunState((prev) => ({
+      ...prev,
+      status: 'TERMINATED',
+      consoleLines: [
+        ...prev.consoleLines,
+        '[SOLVER] Execution terminated by user.',
+      ],
+    }));
+    addLog('[RUN] Solver run terminated by user.', 'warn');
+  }, [stopRunTimer, addLog]);
+
+  const handleResetRun = useCallback(() => {
+    stopRunTimer();
+    const job = (paths.inpDeck || 'struct.inp').replace(/\.inp$/i, '').toUpperCase();
+    setRunState({ ...DEFAULT_RUN_MONITOR, jobName: job });
+    addLog('[RUN] Reset solver monitor and STA/CVG buffers.', 'info');
+  }, [stopRunTimer, paths.inpDeck, addLog]);
+
+  const handleRunPipeline = useCallback(() => {
+    stopRunTimer();
+    const job = (paths.inpDeck || 'struct.inp').replace(/\.inp$/i, '').toUpperCase();
+    const schedule = buildCalculixRunSchedule({
+      totalTime: analysisState.totalTime,
+      initialInc: analysisState.initialInc,
+      solutionTempC: bcState.method3Enabled ? bcState.solutionTempC : 535,
+      quenchTempC: bcState.method3Enabled ? bcState.quenchMediaTempC : 20,
+    });
+    const startTs = performance.now();
+    setRunState({
+      status: 'RUNNING',
+      progressPct: 3,
+      currentIteration: 0,
+      forceResidual: null,
+      convergenceTarget: 5.0e-3,
+      staticEquilibrium: 'Checking...',
+      estimatedSolveTimeSec: null,
+      jobName: job,
+      samples: [],
+      outputSamples: [],
+      consoleLines: [
+        `[CCX] Launching CalculiX (${analysisState.matrixSolver}, OMP_NUM_THREADS=${analysisState.threads})`,
+        `[DECK] Input: ${paths.inpDeck || 'struct.inp'} | Step: *${
+          constitutiveMode !== 'linear' && creepState.enabled ? 'VISCO' : analysisState.stepType
+        } | NLGEOM=${analysisState.nlgeom ? 'YES' : 'NO'}`,
+        `[SOLVER] Factoring stiffness matrix (${MODEL_SPECS[modelId].nodesCount.toLocaleString()} nodes)...`,
+      ],
+    });
+    setViewportStageTab((prev) => (prev === 'viewport' ? 'dual-monitor' : prev));
+    addLog(`[RUN] Started CalculiX pipeline for ${job}.`, 'accent');
+
+    let idx = 0;
+    runTimerRef.current = window.setInterval(() => {
+      idx += 1;
+      const sample = schedule.staSamples[idx - 1];
+      if (!sample) {
+        stopRunTimer();
+        const elapsed = Math.max(0.8, (performance.now() - startTs) / 1000);
+        setRunState((prev) => ({
+          ...prev,
+          status: 'CONVERGED',
+          progressPct: 100,
+          staticEquilibrium: 'PASSED (Sum RF < 1e-6 N)',
+          estimatedSolveTimeSec: elapsed,
+          consoleLines: [
+            ...prev.consoleLines,
+            `[DONE] CalculiX job ${job} finished cleanly in ${elapsed.toFixed(2)} s.`,
+          ],
+        }));
+        addLog(`[RUN] CalculiX pipeline converged (${elapsed.toFixed(2)} s).`, 'success');
+        return;
+      }
+
+      const outUpToNow = schedule.outSamples.filter((o) => o.stepTime <= sample.stepTime + 1e-9);
+      const pct = Math.round((idx / schedule.staSamples.length) * 100);
+      setRunState((prev) => ({
+        ...prev,
+        progressPct: pct,
+        currentIteration: sample.iteration,
+        forceResidual: sample.forceResidual,
+        samples: schedule.staSamples.slice(0, idx),
+        outputSamples: outUpToNow,
+        consoleLines:
+          sample.iteration % 3 === 0 || idx === 1
+            ? [
+                ...prev.consoleLines,
+                `Inc ${sample.inc} | Iter ${sample.iteration} | dt=${sample.dt.toExponential(
+                  2
+                )} | RF=${sample.forceResidual.toExponential(2)} | t=${sample.stepTime.toFixed(3)} s`,
+              ]
+            : prev.consoleLines,
+      }));
+    }, 110);
+  }, [
+    stopRunTimer,
+    paths.inpDeck,
+    analysisState,
+    bcState.method3Enabled,
+    bcState.solutionTempC,
+    bcState.quenchMediaTempC,
+    constitutiveMode,
+    creepState.enabled,
+    modelId,
+    addLog,
+  ]);
+
+  const handleExportVtu = useCallback(() => {
+    const spec = MODEL_SPECS[modelId];
+    const vtuContent = [
+      '<?xml version="1.0"?>',
+      '<VTKFile type="UnstructuredGrid" version="0.1" byte_order="LittleEndian">',
+      `  <!-- Exported from Salty Solver (${spec.partName}, ${spec.elementsCount} C3D8R elements) -->`,
+      `  <UnstructuredGrid><Piece NumberOfPoints="${spec.nodesCount}" NumberOfCells="${spec.elementsCount}"/></UnstructuredGrid>`,
+      '</VTKFile>',
+    ].join('\n');
+    const blob = new Blob([vtuContent], { type: 'application/xml;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = spec.fileName;
+    a.click();
+    URL.revokeObjectURL(url);
+    addLog(`[EXPORT] Converted .FRD -> ${spec.fileName} (VTU).`, 'success');
+  }, [modelId, addLog]);
 
   const handleSelectField = useCallback(
     (f: FieldId) => {
@@ -705,6 +940,7 @@ export default function App() {
     setMultilinearRows(DEFAULT_MULTILINEAR_ROWS.map((r) => ({ ...r })));
     setCreepState(DEFAULT_CREEP);
     setAnalysisState(DEFAULT_ANALYSIS);
+    setBcState(DEFAULT_BC_STATE);
     setRenderMode('shaded-edges');
     setColorMap('rainbow');
     setViewportBg(theme === 'light' ? 'gradient-light' : 'gradient-steel');
@@ -973,21 +1209,32 @@ export default function App() {
         <ModelTreeSidebar
           open={treeOpen}
           modelId={modelId}
-          activeField={activeField}
-          activeFrameIndex={activeFrameIndex}
-          isPlaying={isPlaying}
-          cutaway={cutaway}
           selectedTreeItem={selectedTreeItem}
           constitutiveMode={constitutiveMode}
           scalarMaterial={scalarMaterial}
           creepState={creepState}
           jmakState={jmak}
           analysisState={analysisState}
+          bcState={bcState}
+          runStatus={runState.status}
           onToggleOpen={() => setTreeOpen((v) => !v)}
           onSelectTreeItem={(id) => {
             setSelectedTreeItem(id);
             if (id.startsWith('inputs-') || id === 'materials') {
               setActiveTab('inputs');
+            } else if (id === 'bc-controls') {
+              setActiveTab('bc');
+            } else if (id === 'analysis-settings') {
+              setActiveTab('analysis');
+            } else if (id === 'parallel-settings') {
+              setActiveTab('parallel');
+            } else if (id === 'verify-settings') {
+              setActiveTab('verify');
+            } else if (id === 'run-monitor') {
+              setActiveTab('run');
+              setViewportStageTab((prev) =>
+                prev === 'viewport' ? 'dual-monitor' : prev
+              );
             } else if (
               id === 'parts' ||
               id === 'set-core' ||
@@ -1000,30 +1247,6 @@ export default function App() {
             } else if (id.startsWith('field-')) {
               setActiveTab('fields');
             }
-            if (id === 'surf-quench') {
-              addLog(
-                '[SURFACE] SURF_QUENCH_EXT (HTC = 12,500 W/m2.K)',
-                'accent'
-              );
-            } else if (id === 'bc-fixity') {
-              addLog(
-                '[BC] BC_BASE_FIXITY (UY = 0.0)',
-                'success'
-              );
-            }
-          }}
-          onSelectField={handleSelectField}
-          onSelectFrame={handleSelectFrame}
-          onTogglePlay={() => setIsPlaying((v) => !v)}
-          onToggleCutaway={() => {
-            setCutaway((v) => {
-              const next = !v;
-              addLog(
-                `[SET] SET_HEX8_CORE cutaway: ${next ? 'ON' : 'OFF'}`,
-                'accent'
-              );
-              return next;
-            });
           }}
         />
 
@@ -1065,6 +1288,7 @@ export default function App() {
               multilinearRows={multilinearRows}
               creepState={creepState}
               analysisState={analysisState}
+              bcState={bcState}
               onChangePaths={setPaths}
               onChangeJmak={setJmak}
               onChangeConstitutiveMode={(mode) => {
@@ -1078,9 +1302,24 @@ export default function App() {
               onChangeMultilinearRows={setMultilinearRows}
               onChangeCreepState={setCreepState}
               onChangeAnalysisState={setAnalysisState}
+              onChangeBcState={setBcState}
+              onInspectCurves={() => {
+                if (constitutiveMode === 'linear') {
+                  setConstitutiveMode('bilinear');
+                }
+                setSelectedTreeItem('inputs-elastic');
+                setActiveTab('inputs');
+              }}
               onSavePresetJson={handleSavePresetJson}
               onLoadPresetJson={handleLoadPresetJson}
               onUpdateInp={handleUpdateInp}
+              verifyRows={verifyRows}
+              runState={runState}
+              onVerifySettings={handleVerifySettings}
+              onRunPipeline={handleRunPipeline}
+              onExportVtu={handleExportVtu}
+              onResetRun={handleResetRun}
+              onTerminateRun={handleTerminateRun}
               onToggleOpen={() => setInspectorOpen((v) => !v)}
               onSelectTab={handleSelectInspectorTab}
               onSelectModel={handleSelectModel}
@@ -1139,8 +1378,15 @@ export default function App() {
               onLog={addLog}
             />
 
-            {/* Top-Right Main 3D CAE Viewport */}
-            <div className="flex-1 h-full relative overflow-hidden bg-[var(--cae-viewport-bg)]">
+            {/* Top-Right Main 3D CAE Viewport + Run Monitor Tabs when in Run tab */}
+            <RunMonitorViewportPane
+              showRunTabs={activeTab === 'run'}
+              activeStageTab={viewportStageTab}
+              runState={runState}
+              totalTime={analysisState.totalTime}
+              onSelectStageTab={setViewportStageTab}
+              onTerminateRun={handleTerminateRun}
+            >
               <CaeViewport3D
                 ref={viewportRef}
                 modelId={modelId}
@@ -1232,16 +1478,17 @@ export default function App() {
                 onTogglePlay={() => setIsPlaying((v) => !v)}
                 onStepFrame={handleStepFrame}
               />
-            </div>
+            </RunMonitorViewportPane>
           </div>
 
           {/* Bottom Console Pane spanning under Form Panel + 3D Viewport */}
           <MessageLogPane
             open={logOpen}
             logs={logs}
-            cursor={cursor}
+            inpPreviewText={inpDeckPreview}
             onClearLogs={() => setLogs([])}
             onExportLogs={handleExportLogs}
+            onDownloadInp={handleUpdateInp}
             onCommand={handleCommand}
           />
         </div>

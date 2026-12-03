@@ -1,32 +1,34 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  Activity,
   Anchor,
   Box,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Cpu,
   FileCode2,
   Flame,
-  FolderOpen,
   Gauge,
-  Layers,
   PanelLeftClose,
   PanelLeftOpen,
-  Pause,
-  Play,
   Shapes,
+  SlidersHorizontal,
   Thermometer,
   Waves,
 } from 'lucide-react';
 import {
   MODEL_MATERIAL_PROPS,
   MODEL_SPECS,
-  SIMULATION_FRAMES,
 } from '../cae/physicsData';
 import {
   AnalysisSettingsState,
+  BoundaryConditionState,
   ConstitutiveMode,
-  FieldId,
   GarofaloCreepState,
   JmakParamsState,
   ModelId,
+  RunStatus,
   ScalarMaterialState,
   TreeSelectionId,
 } from '../cae/types';
@@ -34,42 +36,33 @@ import {
 interface ModelTreeSidebarProps {
   open: boolean;
   modelId: ModelId;
-  activeField: FieldId;
-  activeFrameIndex: number;
-  isPlaying: boolean;
-  cutaway: boolean;
   selectedTreeItem: TreeSelectionId;
   constitutiveMode: ConstitutiveMode;
   scalarMaterial: ScalarMaterialState;
   creepState: GarofaloCreepState;
   jmakState: JmakParamsState;
   analysisState: AnalysisSettingsState;
+  bcState: BoundaryConditionState;
+  runStatus: RunStatus;
   onToggleOpen: () => void;
   onSelectTreeItem: (id: TreeSelectionId) => void;
-  onSelectField: (field: FieldId) => void;
-  onSelectFrame: (index: number) => void;
-  onTogglePlay: () => void;
-  onToggleCutaway: () => void;
 }
 
 export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
   open,
   modelId,
-  activeFrameIndex,
-  isPlaying,
-  cutaway,
   selectedTreeItem,
   constitutiveMode,
   scalarMaterial,
   creepState,
   jmakState,
   analysisState,
+  bcState,
+  runStatus,
   onToggleOpen,
   onSelectTreeItem,
-  onSelectFrame,
-  onTogglePlay,
-  onToggleCutaway,
 }) => {
+  const [materialExpanded, setMaterialExpanded] = useState(true);
   const spec = MODEL_SPECS[modelId];
   const matProps = MODEL_MATERIAL_PROPS[modelId];
 
@@ -111,6 +104,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
     selectedTreeItem === 'inputs-plastic' ||
     selectedTreeItem === 'inputs-creep' ||
     selectedTreeItem === 'inputs-thermal' ||
+    selectedTreeItem === 'inputs-jmak' ||
     selectedTreeItem === 'materials';
 
   return (
@@ -154,198 +148,265 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
           </button>
         </div>
 
-        {/* 1B: MATERIAL PROPERTIES */}
+        {/* 1B: MATERIAL PROPERTIES (Collapsible) */}
+        <div>
+          <div className={sectionCardCls(isMaterialSelected)}>
+            <div className="flex items-center justify-between gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  if (isMaterialSelected) {
+                    setMaterialExpanded((v) => !v);
+                  } else {
+                    setMaterialExpanded(true);
+                    onSelectTreeItem('inputs-alloy');
+                  }
+                }}
+                className="flex-1 text-left min-w-0"
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="flex items-center gap-1.5 font-semibold text-[11px] min-w-0">
+                    <Shapes size={13} strokeWidth={1.7} className="shrink-0" />
+                    <span className="truncate">Material Properties</span>
+                  </span>
+                  <span className="text-[9px] tabular-nums opacity-80 shrink-0">
+                    {scalarMaterial.preset}
+                  </span>
+                </div>
+                <div
+                  className={`mt-0.5 text-[9.5px] pl-4 ${
+                    isMaterialSelected
+                      ? 'text-[var(--cae-accent-subtext)]'
+                      : 'text-[var(--cae-text-muted)]'
+                  }`}
+                >
+                  {constitutiveMode === 'linear'
+                    ? 'Linear Elastic'
+                    : constitutiveMode === 'bilinear'
+                    ? '7-Pt Bilinear + Creep'
+                    : '13-Pt Multilinear + Creep'}
+                </div>
+              </button>
+              <button
+                type="button"
+                aria-label={
+                  materialExpanded
+                    ? 'Collapse Material Properties'
+                    : 'Expand Material Properties'
+                }
+                title={
+                  materialExpanded
+                    ? 'Collapse Material Properties'
+                    : 'Expand Material Properties'
+                }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMaterialExpanded((v) => !v);
+                }}
+                className="p-1 shrink-0 opacity-80 hover:opacity-100"
+              >
+                {materialExpanded ? (
+                  <ChevronDown size={13} strokeWidth={1.8} />
+                ) : (
+                  <ChevronRight size={13} strokeWidth={1.8} />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Sub-sections inside Material Properties */}
+          {materialExpanded && (
+            <div className="pl-2.5 mt-1 space-y-0.5 border-l border-[var(--cae-border-subtle)] ml-2">
+              <button
+                type="button"
+                onClick={() => onSelectTreeItem('inputs-tref')}
+                className={rowCls(selectedTreeItem === 'inputs-tref')}
+              >
+                <Thermometer size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
+                <span className="truncate">
+                  T Reference ({scalarMaterial.tref.toFixed(0)} degC)
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectTreeItem('inputs-elastic')}
+                className={rowCls(selectedTreeItem === 'inputs-elastic')}
+              >
+                <Box size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
+                <span className="truncate">Elasticity &amp; Curve Tables</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectTreeItem('inputs-creep')}
+                className={rowCls(selectedTreeItem === 'inputs-creep')}
+              >
+                <Gauge size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
+                <span className="truncate">
+                  Garofalo Creep ({constitutiveMode !== 'linear' && creepState.enabled ? '*VISCO' : 'Off'})
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectTreeItem('inputs-thermal')}
+                className={rowCls(selectedTreeItem === 'inputs-thermal')}
+              >
+                <Waves size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
+                <span className="truncate">
+                  Thermal k / Cp ({analysisState.couplingMode})
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectTreeItem('inputs-jmak')}
+                className={rowCls(selectedTreeItem === 'inputs-jmak')}
+              >
+                <Flame size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
+                <span className="truncate">
+                  JMAK Kinetics ({jmakState.useTtt ? 'TTT Model' : 'Arrhenius'})
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* 1C: BOUNDARY CONDITIONS (Below Material Properties) */}
         <div>
           <button
             type="button"
-            onClick={() => onSelectTreeItem('inputs-alloy')}
-            className={sectionCardCls(isMaterialSelected)}
+            onClick={() => onSelectTreeItem('bc-controls')}
+            className={sectionCardCls(selectedTreeItem === 'bc-controls')}
           >
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 font-semibold text-[11px]">
-                <Shapes size={13} strokeWidth={1.7} className="shrink-0" />
-                <span>Material Properties</span>
+                <Anchor size={13} strokeWidth={1.7} className="shrink-0" />
+                <span>Boundary Conditions</span>
               </span>
               <span className="text-[9px] tabular-nums opacity-80">
-                {scalarMaterial.preset}
+                {bcState.customItems.length} BCs
               </span>
             </div>
             <div
               className={`mt-0.5 text-[9.5px] pl-4 ${
-                isMaterialSelected ? 'text-[var(--cae-accent-subtext)]' : 'text-[var(--cae-text-muted)]'
+                selectedTreeItem === 'bc-controls'
+                  ? 'text-[var(--cae-accent-subtext)]'
+                  : 'text-[var(--cae-text-muted)]'
               }`}
             >
-              {constitutiveMode === 'linear'
-                ? 'Linear Elastic'
-                : constitutiveMode === 'bilinear'
-                ? '7-Pt Bilinear + Creep'
-                : '13-Pt Multilinear + Creep'}
+              {bcState.selectionMode === 'auto'
+                ? `Auto (${bcState.fixtureAxis}-Axis)`
+                : `3-2-1 NSETs (${bcState.fixtureAxis}-Axis)`}
             </div>
           </button>
-
-          {/* Sub-sections inside Material Properties */}
-          <div className="pl-2.5 mt-1 space-y-0.5 border-l border-[var(--cae-border-subtle)] ml-2">
-            <button
-              type="button"
-              onClick={() => onSelectTreeItem('inputs-tref')}
-              className={rowCls(selectedTreeItem === 'inputs-tref')}
-            >
-              <Thermometer size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
-              <span className="truncate">
-                T Reference ({scalarMaterial.tref.toFixed(0)} degC)
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectTreeItem('inputs-elastic')}
-              className={rowCls(selectedTreeItem === 'inputs-elastic')}
-            >
-              <Box size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
-              <span className="truncate">Elasticity &amp; Curve Tables</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectTreeItem('inputs-creep')}
-              className={rowCls(selectedTreeItem === 'inputs-creep')}
-            >
-              <Gauge size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
-              <span className="truncate">
-                Garofalo Creep ({constitutiveMode !== 'linear' && creepState.enabled ? '*VISCO' : 'Off'})
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectTreeItem('inputs-thermal')}
-              className={rowCls(selectedTreeItem === 'inputs-thermal')}
-            >
-              <Waves size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
-              <span className="truncate">
-                Thermal k / Cp ({analysisState.couplingMode})
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectTreeItem('inputs-jmak')}
-              className={rowCls(selectedTreeItem === 'inputs-jmak')}
-            >
-              <Flame size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
-              <span className="truncate">
-                JMAK Kinetics ({jmakState.useTtt ? 'TTT Model' : 'Arrhenius'})
-              </span>
-            </button>
-          </div>
         </div>
 
-        {/* 2. MESH & BOUNDARY CONDITIONS */}
-        <div className="pt-0.5">
+        {/* 1D: ANALYSIS SETTINGS */}
+        <div>
           <button
             type="button"
-            onClick={() => onSelectTreeItem('parts')}
-            className={`w-full text-left flex items-center gap-1.5 py-1 px-1.5 ${
-              selectedTreeItem === 'parts' || selectedTreeItem === 'model'
-                ? 'bg-[var(--cae-accent-bg)] text-white font-semibold'
-                : 'hover:bg-[var(--cae-row-hover)] text-[var(--cae-text-bright)] font-semibold'
-            }`}
+            onClick={() => onSelectTreeItem('analysis-settings')}
+            className={sectionCardCls(selectedTreeItem === 'analysis-settings')}
           >
-            <FolderOpen size={12} strokeWidth={1.6} className="shrink-0" />
-            <span className="truncate">Mesh &amp; BCs ({spec.partName})</span>
-          </button>
-
-          <div className="pl-2.5 mt-0.5 space-y-0.5 border-l border-[var(--cae-border-subtle)] ml-2">
-            <button
-              type="button"
-              onClick={() => {
-                onSelectTreeItem('set-core');
-                onToggleCutaway();
-              }}
-              className={`w-full text-left flex items-center justify-between py-0.5 px-1.5 ${
-                selectedTreeItem === 'set-core' || cutaway
-                  ? 'bg-[var(--cae-row-hover)] text-[var(--cae-text-bright)]'
-                  : 'hover:bg-[var(--cae-row-hover)] text-[var(--cae-text-body)]'
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 font-semibold text-[11px]">
+                <SlidersHorizontal size={13} strokeWidth={1.7} className="shrink-0" />
+                <span>Analysis Settings</span>
+              </span>
+              <span className="text-[9px] tabular-nums opacity-80">
+                *{analysisState.stepType}
+              </span>
+            </div>
+            <div
+              className={`mt-0.5 text-[9.5px] pl-4 ${
+                selectedTreeItem === 'analysis-settings'
+                  ? 'text-[var(--cae-accent-subtext)]'
+                  : 'text-[var(--cae-text-muted)]'
               }`}
-              title="Click to toggle 90 deg Core Cutaway Slice"
             >
-              <span className="flex items-center gap-1.5 truncate">
-                <Layers size={11.5} strokeWidth={1.6} className="text-[var(--cae-text-muted)] shrink-0" />
-                <span className="truncate">Set: SET_HEX8_CORE</span>
-              </span>
-              <span className="text-[9px] tabular-nums text-[var(--cae-text-muted)]">
-                {cutaway ? 'SLICE' : 'FULL'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSelectTreeItem('surf-quench')}
-              className={rowCls(selectedTreeItem === 'surf-quench')}
-            >
-              <Waves size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
-              <span className="truncate">Surface: SURF_QUENCH_EXT</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSelectTreeItem('bc-fixity')}
-              className={rowCls(selectedTreeItem === 'bc-fixity')}
-            >
-              <Anchor size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
-              <span className="truncate">BC: BC_BASE_FIXITY (UY=0)</span>
-            </button>
-          </div>
+              {analysisState.couplingMode} | dt={analysisState.initialInc} s
+            </div>
+          </button>
         </div>
 
-        {/* 3. ANALYSIS SETTINGS & STEP */}
+        {/* 1E: PARALLELISATION */}
         <div>
-          <div
-            className={`flex items-center justify-between py-1 px-1.5 ${
-              selectedTreeItem === 'step'
-                ? 'bg-[var(--cae-accent-bg)] text-white'
-                : 'hover:bg-[var(--cae-row-hover)] text-[var(--cae-text-bright)]'
-            }`}
+          <button
+            type="button"
+            onClick={() => onSelectTreeItem('parallel-settings')}
+            className={sectionCardCls(selectedTreeItem === 'parallel-settings')}
           >
-            <button
-              type="button"
-              onClick={() => onSelectTreeItem('step')}
-              className="flex items-center gap-1.5 text-left flex-1 truncate font-semibold"
-            >
-              <Gauge size={12} strokeWidth={1.6} className="shrink-0" />
-              <span className="truncate">
-                Analysis ({analysisState.nlgeom ? 'NLGEOM ' : ''}
-                {constitutiveMode !== 'linear' && creepState.enabled
-                  ? '*VISCO'
-                  : `*${analysisState.stepType}`})
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 font-semibold text-[11px]">
+                <Cpu size={13} strokeWidth={1.7} className="shrink-0" />
+                <span>Parallelisation</span>
               </span>
-            </button>
-            <button
-              type="button"
-              onClick={onTogglePlay}
-              title={isPlaying ? 'Pause Transient Quench' : 'Play Transient Quench'}
-              className="px-1 hover:opacity-80"
+              <span className="text-[9px] tabular-nums opacity-80">
+                {analysisState.threads}T
+              </span>
+            </div>
+            <div
+              className={`mt-0.5 text-[9.5px] pl-4 ${
+                selectedTreeItem === 'parallel-settings'
+                  ? 'text-[var(--cae-accent-subtext)]'
+                  : 'text-[var(--cae-text-muted)]'
+              }`}
             >
-              {isPlaying ? <Pause size={11} strokeWidth={1.8} /> : <Play size={11} strokeWidth={1.8} />}
-            </button>
-          </div>
+              {analysisState.matrixSolver} | {analysisState.matrixStorage}
+            </div>
+          </button>
+        </div>
 
-          <div className="pl-2.5 mt-0.5 space-y-0.5 tabular-nums text-[10px] text-[var(--cae-text-muted)] border-l border-[var(--cae-border-subtle)] ml-2">
-            {SIMULATION_FRAMES.map((frame) => {
-              const active = frame.index === activeFrameIndex;
-              return (
-                <button
-                  key={frame.index}
-                  type="button"
-                  onClick={() => onSelectFrame(frame.index)}
-                  className={`w-full text-left flex items-center gap-1.5 py-0.5 px-1.5 hover:bg-[var(--cae-row-hover)] ${
-                    active
-                      ? 'text-[var(--cae-text-bright)] font-semibold bg-[var(--cae-frame-active)]'
-                      : 'text-[var(--cae-text-muted)]'
-                  }`}
-                >
-                  <span className="w-2.5 text-center">{active ? '>' : '-'}</span>
-                  <span>{frame.label}</span>
-                </button>
-              );
-            })}
-          </div>
+        {/* 1F: VERIFY SETTINGS */}
+        <div>
+          <button
+            type="button"
+            onClick={() => onSelectTreeItem('verify-settings')}
+            className={sectionCardCls(selectedTreeItem === 'verify-settings')}
+          >
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 font-semibold text-[11px]">
+                <CheckCircle2 size={13} strokeWidth={1.7} className="shrink-0" />
+                <span>Verify Settings</span>
+              </span>
+              <span className="text-[9px] tabular-nums opacity-80">.inp</span>
+            </div>
+            <div
+              className={`mt-0.5 text-[9.5px] pl-4 ${
+                selectedTreeItem === 'verify-settings'
+                  ? 'text-[var(--cae-accent-subtext)]'
+                  : 'text-[var(--cae-text-muted)]'
+              }`}
+            >
+              Deck Parameter Audit
+            </div>
+          </button>
+        </div>
+
+        {/* 1G: RUN MONITOR */}
+        <div>
+          <button
+            type="button"
+            onClick={() => onSelectTreeItem('run-monitor')}
+            className={sectionCardCls(selectedTreeItem === 'run-monitor')}
+          >
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 font-semibold text-[11px]">
+                <Activity size={13} strokeWidth={1.7} className="shrink-0" />
+                <span>Run Monitor</span>
+              </span>
+              <span className="text-[9px] tabular-nums opacity-80">
+                {runStatus}
+              </span>
+            </div>
+            <div
+              className={`mt-0.5 text-[9.5px] pl-4 ${
+                selectedTreeItem === 'run-monitor'
+                  ? 'text-[var(--cae-accent-subtext)]'
+                  : 'text-[var(--cae-text-muted)]'
+              }`}
+            >
+              Pipeline Execution &amp; STA/CVG
+            </div>
+          </button>
         </div>
       </div>
 

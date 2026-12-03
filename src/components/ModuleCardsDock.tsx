@@ -15,6 +15,7 @@ import {
 import {
   AnalysisSettingsState,
   BilinearTempRow,
+  BoundaryConditionState,
   ColorMapId,
   ConstitutiveMode,
   CouplingMode,
@@ -35,10 +36,26 @@ import {
   TreeSelectionId,
   ViewportBgMode,
 } from '../cae/types';
+import {
+  AnalysisSettingsPanel,
+  ParallelisationSettingsPanel,
+  RunExecutionControlPanel,
+  VerifySettingsPanel,
+} from './AnalysisParallelVerifyCards';
+import { BoundaryConditionControlsCard } from './BoundaryConditionControlsCard';
 import { InputsMaterialsCards } from './InputsMaterialsCards';
+import {
+  RunMonitorState,
+  VerifySettingRow,
+} from '../cae/types';
 
 export type InspectorTabId =
   | 'inputs'
+  | 'bc'
+  | 'analysis'
+  | 'parallel'
+  | 'verify'
+  | 'run'
   | 'mesh'
   | 'step'
   | 'fields'
@@ -79,6 +96,7 @@ interface ModuleCardsDockProps {
   multilinearRows: MultilinearTempRow[];
   creepState: GarofaloCreepState;
   analysisState: AnalysisSettingsState;
+  bcState: BoundaryConditionState;
   onChangePaths: (next: PipelinePathsState) => void;
   onChangeJmak: (next: JmakParamsState) => void;
   onChangeConstitutiveMode: (mode: ConstitutiveMode) => void;
@@ -89,9 +107,18 @@ interface ModuleCardsDockProps {
   onChangeMultilinearRows: (rows: MultilinearTempRow[]) => void;
   onChangeCreepState: (next: GarofaloCreepState) => void;
   onChangeAnalysisState: (next: AnalysisSettingsState) => void;
+  onChangeBcState: (next: BoundaryConditionState) => void;
+  onInspectCurves: () => void;
   onSavePresetJson: () => void;
   onLoadPresetJson: (file: File) => void;
   onUpdateInp: () => void;
+  verifyRows: VerifySettingRow[] | null;
+  runState: RunMonitorState;
+  onVerifySettings: () => void;
+  onRunPipeline: () => void;
+  onExportVtu: () => void;
+  onResetRun: () => void;
+  onTerminateRun: () => void;
   // Viewport & Post callbacks
   onToggleOpen: () => void;
   onSelectTab: (tab: InspectorTabId) => void;
@@ -122,7 +149,12 @@ interface ModuleCardsDockProps {
 }
 
 const TABS: { id: InspectorTabId; label: string }[] = [
-  { id: 'inputs', label: 'Inputs' },
+  { id: 'inputs', label: 'Inputs & Materials' },
+  { id: 'bc', label: 'Boundary Condition Controls' },
+  { id: 'analysis', label: 'Analysis Settings' },
+  { id: 'parallel', label: 'Parallelisation' },
+  { id: 'verify', label: 'Verify Settings' },
+  { id: 'run', label: 'Run Monitor' },
   { id: 'mesh', label: 'Mesh/BC' },
   { id: 'step', label: 'Analysis' },
   { id: 'fields', label: 'Fields' },
@@ -227,6 +259,58 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
             onSavePresetJson={props.onSavePresetJson}
             onLoadPresetJson={props.onLoadPresetJson}
             onUpdateInp={props.onUpdateInp}
+          />
+        )}
+
+        {props.activeTab === 'bc' && (
+          <BoundaryConditionControlsCard
+            bcState={props.bcState}
+            nlgeom={props.analysisState.nlgeom}
+            partFileName={spec.fileName}
+            onChangeBcState={props.onChangeBcState}
+            onChangeNlgeom={(nlgeom) =>
+              props.onChangeAnalysisState({ ...props.analysisState, nlgeom })
+            }
+            onInspectCurves={props.onInspectCurves}
+            onUpdateInp={props.onUpdateInp}
+            onLog={props.onLog}
+          />
+        )}
+
+        {props.activeTab === 'analysis' && (
+          <AnalysisSettingsPanel
+            analysis={props.analysisState}
+            creepEnabled={props.constitutiveMode !== 'linear' && props.creepState.enabled}
+            onChangeAnalysis={props.onChangeAnalysisState}
+            onUpdateInp={props.onUpdateInp}
+          />
+        )}
+
+        {props.activeTab === 'parallel' && (
+          <ParallelisationSettingsPanel
+            analysis={props.analysisState}
+            estimatedSolveTimeSec={props.runState.estimatedSolveTimeSec}
+            onChangeAnalysis={props.onChangeAnalysisState}
+          />
+        )}
+
+        {props.activeTab === 'verify' && (
+          <VerifySettingsPanel
+            rows={props.verifyRows}
+            deckName={props.paths.inpDeck || 'struct.inp'}
+            onUpdateAndVerify={props.onVerifySettings}
+            onGenerateOnly={props.onUpdateInp}
+          />
+        )}
+
+        {props.activeTab === 'run' && (
+          <RunExecutionControlPanel
+            runState={props.runState}
+            onRunPipeline={props.onRunPipeline}
+            onUpdateInpOnly={props.onUpdateInp}
+            onExportVtu={props.onExportVtu}
+            onResetRun={props.onResetRun}
+            onTerminateRun={props.onTerminateRun}
           />
         )}
 

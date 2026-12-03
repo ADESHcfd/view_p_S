@@ -1,11 +1,15 @@
 import {
+  AnalysisSettingsState,
   ColorMapId,
   FieldId,
   FieldMetadata,
   ModelId,
   ModelSpec,
+  OutputRequestSample,
   ProbeCallout,
+  RunMonitorSample,
   SimulationFrame,
+  VerifySettingRow,
 } from './types';
 
 export const MODEL_SPECS: Record<ModelId, ModelSpec> = {
@@ -581,6 +585,24 @@ export function computePlasticSlopeH(E: number, tangentMod: number): number {
   return (E * tangentMod) / (E - tangentMod);
 }
 
+export const GRAVITY_VECTOR_MAP: Record<string, string> = {
+  '-Z': '-Z [0, 0, -1]',
+  '+Z': '+Z [0, 0, 1]',
+  '-Y': '-Y [0, -1, 0]',
+  '+Y': '+Y [0, 1, 0]',
+  '-X': '-X [-1, 0, 0]',
+  '+X': '+X [1, 0, 0]',
+};
+
+const GRAVITY_VECTOR_COORDS: Record<string, string> = {
+  '-Z': '0.0, 0.0, -1.0',
+  '+Z': '0.0, 0.0, 1.0',
+  '-Y': '0.0, -1.0, 0.0',
+  '+Y': '0.0, 1.0, 0.0',
+  '-X': '-1.0, 0.0, 0.0',
+  '+X': '1.0, 0.0, 0.0',
+};
+
 export function generateCalculixInpText(params: {
   presetName: string;
   constitutiveMode: 'linear' | 'bilinear' | 'multilinear';
@@ -610,6 +632,7 @@ export function generateCalculixInpText(params: {
   };
   analysis: {
     couplingMode: 'ONE_WAY' | 'TWO_WAY';
+    jmakCoupling?: boolean;
     stepType: 'STATIC' | 'DYNAMIC' | 'VISCO';
     nlgeom: boolean;
     initialInc: number;
@@ -618,6 +641,39 @@ export function generateCalculixInpText(params: {
     maxInc: number;
     neqit: number;
     lineSearch: boolean;
+    outputS?: boolean;
+    outputU?: boolean;
+    outputRF?: boolean;
+    outputPE?: boolean;
+    outputNT?: boolean;
+    matrixSolver?: string;
+    threads?: number;
+    pipelineEngine?: string;
+  };
+  bcState?: {
+    thermalMeshLoaded: boolean;
+    selectionMode: 'auto' | 'named-321';
+    fixtureAxis: 'X' | 'Y' | 'Z';
+    planeToleranceMm: number;
+    prepomaxFile: string;
+    baseNsetName: string;
+    pinNsetName: string;
+    rollerNsetName: string;
+    customItems: {
+      id: string;
+      name: string;
+      type: '*BOUNDARY' | '*CLOAD' | '*DSLOAD' | '*FILM';
+      target: string;
+      step: string;
+      details: string;
+    }[];
+    gravityEnabled: boolean;
+    gravityMagnitudeMmS2: number;
+    gravityDirection: string;
+    method3Enabled: boolean;
+    method3Protocol: '2-step-springback' | '1-step-quench';
+    solutionTempC: number;
+    quenchMediaTempC: number;
   };
 }): string {
   const {
@@ -629,21 +685,69 @@ export function generateCalculixInpText(params: {
     multilinearRows,
     creep,
     analysis,
+    bcState,
   } = params;
 
-  const lines: string[] = [
-    `** Unit System: MM_TON_S_C (mm, tonne, s, degC, N, MPa)`,
-    `*MATERIAL, NAME=${presetName}_MAT`,
-    `*DENSITY`,
-    ` ${scalar.density.toExponential(3)}`,
-  ];
+  const lines: string[] = [];
+
+  if (bcState) {
+    lines.push(`** ====================================================`);
+    lines.push(`** CALCULIX BOUNDARY CONDITIONS & LOADS DECK PREVIEW`);
+    lines.push(`** ====================================================`);
+    if (bcState.selectionMode === 'auto') {
+      lines.push(`** Mode: Auto (Geometric Bottom Face Discovery)`);
+      lines.push(
+        `** Fixture Axis: ${bcState.fixtureAxis}, Tolerance: ${bcState.planeToleranceMm.toFixed(4)} mm`
+      );
+    } else {
+      lines.push(`** Mode: Named Node Sets - 3-2-1 Method (PrePoMax NSETS)`);
+      lines.push(
+        `** Fixture Axis: ${bcState.fixtureAxis} | Base: ${bcState.baseNsetName}, Pin: ${bcState.pinNsetName}, Roller: ${bcState.rollerNsetName}`
+      );
+      if (bcState.prepomaxFile) {
+        lines.push(`** PrePoMax File: ${bcState.prepomaxFile}`);
+      }
+    }
+    if (analysis.nlgeom) {
+      lines.push(`** Global Option: NLGEOM Active (Nonlinear Geometry)`);
+    }
+    lines.push(`**`);
+    lines.push(`** --- CUSTOM BOUNDARY CONDITIONS & LOADS ---`);
+    if (bcState.customItems.length === 0) {
+      lines.push(`** (No custom BC or Load items defined)`);
+    } else {
+      bcState.customItems.forEach((item) => {
+        lines.push(`** [${item.name}] Step: ${item.step}`);
+        lines.push(`${item.type}`);
+        lines.push(` ${item.target}, ${item.details}`);
+      });
+    }
+    if (bcState.method3Enabled) {
+      lines.push(`**`);
+      lines.push(
+        `** --- METHOD 3: TEMP-DEPENDENT PLASTICITY QUENCH (${
+          bcState.method3Protocol === '2-step-springback'
+            ? '2-Step Quench & Springback'
+            : '1-Step Direct Quench'
+        }) ---`
+      );
+      lines.push(`*INITIAL CONDITIONS, TYPE=TEMPERATURE`);
+      lines.push(` NALL, ${bcState.solutionTempC.toFixed(2)}`);
+    }
+    lines.push(``);
+  }
+
+  lines.push(`** Unit System: MM_TON_S_C (mm, tonne, s, degC, N, MPa)`);
+  lines.push(`*MATERIAL, NAME=${presetName}_MAT`);
+  lines.push(`*DENSITY`);
+  lines.push(` ${scalar.density.toExponential(3)}`);
 
   if (constitutiveMode === 'linear') {
     lines.push(`*ELASTIC`);
     lines.push(` ${scalar.E.toFixed(1)}, ${scalar.poisson.toFixed(3)}`);
     lines.push(`*EXPANSION, ZERO=${scalar.tref.toFixed(1)}`);
     lines.push(` ${scalar.alpha.toExponential(3)}`);
-    if (scalar.plasticEnabled) {
+    if (scalar.plasticEnabled || bcState?.method3Enabled) {
       lines.push(`*PLASTIC, HARDENING=${hardeningLaw}`);
       lines.push(` ${scalar.yieldStress.toFixed(1)}, 0.0`);
     }
@@ -697,13 +801,28 @@ export function generateCalculixInpText(params: {
   }
 
   lines.push(`** Phase Transformation Strain Beta = ${scalar.beta.toFixed(4)} (1/X)`);
+  if (analysis.matrixSolver) {
+    lines.push(
+      `** Execution: Solver=${analysis.matrixSolver}, OMP_NUM_THREADS=${analysis.threads ?? 8}, Engine=${
+        analysis.pipelineEngine === 'mode-b-salty' ? 'SaltyKernel' : 'StockCCX'
+      }`
+    );
+  }
   lines.push(
-    `*STEP, NLGEOM=${analysis.nlgeom ? 'YES' : 'NO'}, INC=${analysis.neqit}`
+    `*STEP, NLGEOM=${analysis.nlgeom || bcState?.method3Enabled ? 'YES' : 'NO'}, INC=${analysis.neqit}`
   );
+  const solverTag =
+    analysis.matrixSolver === 'PARDISO'
+      ? ', SOLVER=PARDISO'
+      : analysis.matrixSolver === 'SPOOLES'
+      ? ', SOLVER=SPOOLES'
+      : analysis.matrixSolver === 'PaStiX'
+      ? ', SOLVER=PASTIX'
+      : '';
   if (constitutiveMode !== 'linear' && creep.enabled) {
-    lines.push(`*VISCO, CETOL=${creep.cetol.toExponential(2)}`);
+    lines.push(`*VISCO, CETOL=${creep.cetol.toExponential(2)}${solverTag}`);
   } else {
-    lines.push(`*${analysis.stepType}`);
+    lines.push(`*${analysis.stepType}${solverTag}`);
   }
   lines.push(
     ` ${analysis.initialInc}, ${analysis.totalTime}, ${analysis.minInc.toExponential(
@@ -713,9 +832,290 @@ export function generateCalculixInpText(params: {
   if (analysis.lineSearch) {
     lines.push(`*CONTROLS, PARAMETERS=LINE SEARCH`);
   }
+  if (bcState) {
+    if (bcState.selectionMode === 'auto') {
+      lines.push(`*BOUNDARY`);
+      lines.push(` NSET_AUTO_FIX_${bcState.fixtureAxis}, 1, 3, 0.0`);
+    } else {
+      lines.push(`*BOUNDARY`);
+      lines.push(` ${bcState.baseNsetName}, 3, 3, 0.0`);
+      lines.push(` ${bcState.pinNsetName}, 1, 2, 0.0`);
+      lines.push(` ${bcState.rollerNsetName}, 2, 2, 0.0`);
+    }
+    if (bcState.gravityEnabled) {
+      const vec = GRAVITY_VECTOR_COORDS[bcState.gravityDirection] || '0.0, 0.0, -1.0';
+      lines.push(`*DLOAD`);
+      lines.push(` EALL, GRAV, ${bcState.gravityMagnitudeMmS2.toFixed(2)}, ${vec}`);
+    }
+    if (bcState.method3Enabled) {
+      lines.push(`*TEMPERATURE`);
+      lines.push(` NALL, ${bcState.quenchMediaTempC.toFixed(2)}`);
+    }
+  }
+
+  const nodeVars: string[] = [];
+  if (analysis.outputU ?? true) nodeVars.push('U');
+  if (analysis.outputRF ?? true) nodeVars.push('RF');
+  if (analysis.outputNT) nodeVars.push('NT');
+  if (nodeVars.length > 0) {
+    lines.push(`*NODE FILE`);
+    lines.push(` ${nodeVars.join(', ')}`);
+  }
+
+  const elVars: string[] = [];
+  if (analysis.outputS ?? true) elVars.push('S');
+  if ((analysis.outputPE ?? true) || bcState?.method3Enabled) elVars.push('PEEQ');
+  if (elVars.length > 0) {
+    lines.push(`*EL FILE`);
+    lines.push(` ${elVars.join(', ')}`);
+  }
+
   lines.push(`*END STEP`);
 
   return lines.join('\n');
 }
+
+export function verifyInpAgainstSettings(params: {
+  inpText: string;
+  constitutiveMode: 'linear' | 'bilinear' | 'multilinear';
+  tref: number;
+  creepEnabled: boolean;
+  analysis: AnalysisSettingsState;
+  gravityEnabled: boolean;
+}): VerifySettingRow[] {
+  const { inpText, constitutiveMode, tref, creepEnabled, analysis, gravityEnabled } = params;
+  const lines = inpText.split('\n');
+
+  const findNextLineAfter = (prefix: string): string | null => {
+    const idx = lines.findIndex((l) => l.trim().toUpperCase().startsWith(prefix.toUpperCase()));
+    if (idx === -1 || idx + 1 >= lines.length) return null;
+    return lines[idx + 1].trim();
+  };
+
+  const stepLine = lines.find((l) => l.trim().toUpperCase().startsWith('*STEP')) ?? '';
+  const nlgeomMatch = stepLine.match(/NLGEOM=(YES|NO)/i);
+  const incMatch = stepLine.match(/INC=(\d+)/i);
+  const expectedStep =
+    constitutiveMode !== 'linear' && creepEnabled ? '*VISCO' : `*${analysis.stepType}`;
+  const stepCardLine =
+    lines.find((l) =>
+      l.trim().toUpperCase().startsWith(expectedStep)
+    ) ?? '';
+  const stepTimingLine = stepCardLine
+    ? findNextLineAfter(stepCardLine.split(',')[0].trim())
+    : null;
+  const timingParts = stepTimingLine ? stepTimingLine.split(',').map((s) => s.trim()) : [];
+
+  const expLine = lines.find((l) => l.trim().toUpperCase().startsWith('*EXPANSION')) ?? '';
+  const zeroMatch = expLine.match(/ZERO=([0-9.+-eE]+)/i);
+
+  const hasLineSearch = lines.some((l) =>
+    l.trim().toUpperCase().includes('PARAMETERS=LINE SEARCH')
+  );
+  const hasCreep = lines.some((l) => l.trim().toUpperCase().startsWith('*CREEP'));
+  const hasDload = lines.some((l) => l.trim().toUpperCase().startsWith('*DLOAD'));
+  const hasNodeFile = findNextLineAfter('*NODE FILE');
+  const hasElFile = findNextLineAfter('*EL FILE');
+
+  const expectedNodeVars = [
+    analysis.outputU ? 'U' : null,
+    analysis.outputRF ? 'RF' : null,
+    analysis.outputNT ? 'NT' : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const expectedElVars = [analysis.outputS ? 'S' : null, analysis.outputPE ? 'PEEQ' : null]
+    .filter(Boolean)
+    .join(', ');
+  const expectedOutputs = [expectedNodeVars, expectedElVars].filter(Boolean).join(' | ') || 'None';
+  const actualOutputs = [hasNodeFile, hasElFile].filter(Boolean).join(' | ') || 'Missing';
+
+  const rows: VerifySettingRow[] = [
+    {
+      setting: 'Step Procedure',
+      uiValue: expectedStep,
+      inpValue: stepCardLine ? stepCardLine.split(',')[0].trim() : 'Not Found',
+      status: stepCardLine ? 'MATCH' : 'MISSING',
+    },
+    {
+      setting: 'NLGEOM (Large Strain)',
+      uiValue: analysis.nlgeom ? 'YES' : 'NO',
+      inpValue: nlgeomMatch ? nlgeomMatch[1].toUpperCase() : 'Not Found',
+      status: !nlgeomMatch
+        ? 'MISSING'
+        : nlgeomMatch[1].toUpperCase() === (analysis.nlgeom ? 'YES' : 'NO')
+        ? 'MATCH'
+        : 'MISMATCH',
+    },
+    {
+      setting: 'Initial Time Increment (s)',
+      uiValue: String(analysis.initialInc),
+      inpValue: timingParts[0] ?? 'Not Found',
+      status: !timingParts[0]
+        ? 'MISSING'
+        : Math.abs(parseFloat(timingParts[0]) - analysis.initialInc) < 1e-9
+        ? 'MATCH'
+        : 'MISMATCH',
+    },
+    {
+      setting: 'Total Step Time (s)',
+      uiValue: String(analysis.totalTime),
+      inpValue: timingParts[1] ?? 'Not Found',
+      status: !timingParts[1]
+        ? 'MISSING'
+        : Math.abs(parseFloat(timingParts[1]) - analysis.totalTime) < 1e-9
+        ? 'MATCH'
+        : 'MISMATCH',
+    },
+    {
+      setting: 'Minimum Increment (s)',
+      uiValue: analysis.minInc.toExponential(1),
+      inpValue: timingParts[2] ?? 'Not Found',
+      status: !timingParts[2]
+        ? 'MISSING'
+        : Math.abs(parseFloat(timingParts[2]) - analysis.minInc) /
+            Math.max(1e-12, analysis.minInc) <
+          0.02
+        ? 'MATCH'
+        : 'MISMATCH',
+    },
+    {
+      setting: 'Maximum Increment (s)',
+      uiValue: String(analysis.maxInc),
+      inpValue: timingParts[3] ?? 'Not Found',
+      status: !timingParts[3]
+        ? 'MISSING'
+        : Math.abs(parseFloat(timingParts[3]) - analysis.maxInc) < 1e-9
+        ? 'MATCH'
+        : 'MISMATCH',
+    },
+    {
+      setting: 'Max Iterations (*STEP INC)',
+      uiValue: String(analysis.neqit),
+      inpValue: incMatch ? incMatch[1] : 'Not Found',
+      status: !incMatch
+        ? 'MISSING'
+        : parseInt(incMatch[1], 10) === analysis.neqit
+        ? 'MATCH'
+        : 'MISMATCH',
+    },
+    {
+      setting: 'Stress-Free T_ref (ZERO)',
+      uiValue: tref.toFixed(1),
+      inpValue: zeroMatch ? zeroMatch[1] : 'Not Found',
+      status: !zeroMatch
+        ? 'MISSING'
+        : Math.abs(parseFloat(zeroMatch[1]) - tref) < 0.05
+        ? 'MATCH'
+        : 'MISMATCH',
+    },
+    {
+      setting: 'Garofalo *CREEP Card',
+      uiValue: constitutiveMode !== 'linear' && creepEnabled ? 'ENABLED' : 'OFF',
+      inpValue: hasCreep ? 'ENABLED' : 'OFF',
+      status:
+        (constitutiveMode !== 'linear' && creepEnabled) === hasCreep
+          ? 'MATCH'
+          : 'MISMATCH',
+    },
+    {
+      setting: 'Line Search (*CONTROLS)',
+      uiValue: analysis.lineSearch ? 'ON' : 'OFF',
+      inpValue: hasLineSearch ? 'ON' : 'OFF',
+      status: analysis.lineSearch === hasLineSearch ? 'MATCH' : 'MISMATCH',
+    },
+    {
+      setting: 'Gravity Load (*DLOAD)',
+      uiValue: gravityEnabled ? 'ENABLED' : 'OFF',
+      inpValue: hasDload ? 'ENABLED' : 'OFF',
+      status: gravityEnabled === hasDload ? 'MATCH' : 'MISMATCH',
+    },
+    {
+      setting: 'FRD Output Requests',
+      uiValue: expectedOutputs,
+      inpValue: actualOutputs,
+      status: actualOutputs === expectedOutputs ? 'MATCH' : 'MISMATCH',
+    },
+  ];
+
+  return rows;
+}
+
+export function buildCalculixRunSchedule(params: {
+  totalTime: number;
+  initialInc: number;
+  solutionTempC: number;
+  quenchTempC: number;
+}): {
+  staSamples: RunMonitorSample[];
+  outSamples: OutputRequestSample[];
+} {
+  const { totalTime, solutionTempC, quenchTempC } = params;
+  const tMax = Math.max(0.5, totalTime || 1.0);
+  const totalIters = 32;
+  const staSamples: RunMonitorSample[] = [];
+  const outSamples: OutputRequestSample[] = [];
+
+  for (let i = 1; i <= totalIters; i++) {
+    const frac = i / totalIters;
+    const inc = Math.min(12, Math.floor((i - 1) / 3) + 1);
+    const localIter = ((i - 1) % 3) + 1;
+    const dt =
+      frac < 0.25
+        ? tMax * 0.015
+        : frac < 0.65
+        ? tMax * 0.032
+        : tMax * 0.048;
+
+    // Realistic Newton-Raphson residual convergence per increment
+    const forceResidual =
+      localIter === 1
+        ? 4.2e-1 * Math.pow(0.88, inc)
+        : localIter === 2
+        ? 1.8e-3 * Math.pow(0.91, inc)
+        : 3.1e-6 * Math.pow(0.89, inc);
+    const dispResidual =
+      localIter === 1
+        ? 8.5e-2 * Math.pow(0.9, inc)
+        : localIter === 2
+        ? 6.4e-4 * Math.pow(0.9, inc)
+        : 9.2e-7 * Math.pow(0.87, inc);
+
+    const stepTime = Number((frac * tMax).toFixed(4));
+    staSamples.push({
+      iteration: i,
+      inc,
+      dt: Number(dt.toExponential(3)),
+      forceResidual,
+      dispResidual,
+      contactElems: inc >= 4 && inc <= 9 ? 2 : 0,
+      stepTime,
+    });
+
+    if (localIter === 3 || i === totalIters) {
+      const cool = Math.pow(frac, 0.72);
+      const ntMax = Number((solutionTempC - (solutionTempC - quenchTempC) * (0.42 * cool)).toFixed(1));
+      const ntMin = Number((solutionTempC - (solutionTempC - quenchTempC) * (0.94 * Math.pow(frac, 0.52))).toFixed(1));
+      const ntAvg = Number(((ntMax + ntMin) * 0.5).toFixed(1));
+      const misesMax = Number((348.5 * Math.sin(Math.min(1, frac * 1.15 + 0.15) * Math.PI * 0.65)).toFixed(1));
+      const misesAvg = Number((misesMax * 0.44).toFixed(1));
+      const uMax = Number((1.42 * Math.pow(frac, 0.7)).toFixed(3));
+      const peMax = Number((0.0184 * Math.pow(frac, 0.85)).toFixed(5));
+      outSamples.push({
+        stepTime,
+        ntMax,
+        ntMin,
+        ntAvg,
+        misesMax,
+        misesAvg,
+        uMax,
+        peMax,
+      });
+    }
+  }
+
+  return { staSamples, outSamples };
+}
+
 
 

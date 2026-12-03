@@ -155,6 +155,11 @@
     -webkit-font-smoothing: subpixel-antialiased;
     overscroll-behavior: none;
   }
+
+  pre,
+  code {
+    font-family: inherit;
+  }
 }
 
 /* Classic Desktop Qt / Win32 Neutral Workstation Borders */

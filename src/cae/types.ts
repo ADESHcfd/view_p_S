@@ -60,7 +60,12 @@ export type TreeSelectionId =
   | 'field-SDV1'
   | 'set-core'
   | 'surf-quench'
-  | 'bc-fixity';
+  | 'bc-fixity'
+  | 'bc-controls'
+  | 'analysis-settings'
+  | 'parallel-settings'
+  | 'verify-settings'
+  | 'run-monitor';
 
 export type ConstitutiveMode = 'linear' | 'bilinear' | 'multilinear';
 export type HardeningLaw = 'ISOTROPIC' | 'KINEMATIC';
@@ -145,7 +150,21 @@ export interface AnalysisSettingsState {
   lineSearch: boolean;
   dampingAlpha: number;
   dampingBeta: number;
+  tempSource: 'From thermal FRD' | 'Constant / Uniform';
+  tempValueC: number;
+  tempProfile: 'RAMPED' | 'STEP';
+  outputS: boolean;
+  outputU: boolean;
+  outputRF: boolean;
+  outputPE: boolean;
+  outputNT: boolean;
+  pipelineEngine: 'mode-a-python' | 'mode-b-salty';
+  timeHistoryMode: 'every-inc' | 'every-n' | 'time-interval';
+  timeHistoryFreqN: number;
+  timeHistoryIntervalS: number;
   matrixSolver: 'PARDISO' | 'SPOOLES' | 'PaStiX' | 'Iterative Scaling' | 'Iterative Cholesky';
+  elementStorage: 'Default' | 'In-Core' | 'Out-of-Core';
+  matrixStorage: 'Symmetric' | 'Unsymmetric';
   threads: number;
 }
 
@@ -215,4 +234,83 @@ export interface LogEntry {
   id: string;
   text: string;
   tone: 'info' | 'accent' | 'success' | 'warn';
+}
+
+export type BcSelectionMode = 'auto' | 'named-321';
+export type BcAxis = 'X' | 'Y' | 'Z';
+export type GravityDirId = '-Z' | '+Z' | '-Y' | '+Y' | '-X' | '+X';
+export type Method3Protocol = '2-step-springback' | '1-step-quench';
+
+export interface CustomBcLoadItem {
+  id: string;
+  name: string;
+  type: '*BOUNDARY' | '*CLOAD' | '*DSLOAD' | '*FILM';
+  target: string;
+  step: string;
+  details: string;
+}
+
+export interface BoundaryConditionState {
+  thermalMeshLoaded: boolean;
+  selectionMode: BcSelectionMode;
+  fixtureAxis: BcAxis;
+  planeToleranceMm: number;
+  prepomaxFile: string;
+  baseNsetName: string;
+  pinNsetName: string;
+  rollerNsetName: string;
+  customItems: CustomBcLoadItem[];
+  gravityEnabled: boolean;
+  gravityMagnitudeMmS2: number;
+  gravityDirection: GravityDirId;
+  method3Enabled: boolean;
+  method3Protocol: Method3Protocol;
+  solutionTempC: number;
+  quenchMediaTempC: number;
+}
+
+export interface VerifySettingRow {
+  setting: string;
+  uiValue: string;
+  inpValue: string;
+  status: 'MATCH' | 'MISMATCH' | 'MISSING';
+}
+
+export interface RunMonitorSample {
+  iteration: number;
+  inc: number;
+  dt: number;
+  forceResidual: number;
+  dispResidual: number;
+  contactElems: number;
+  stepTime: number;
+}
+
+export interface OutputRequestSample {
+  stepTime: number;
+  ntMax: number;
+  ntMin: number;
+  ntAvg: number;
+  misesMax: number;
+  misesAvg: number;
+  uMax: number;
+  peMax: number;
+}
+
+export type RunStatus = 'READY' | 'RUNNING' | 'CONVERGED' | 'TERMINATED';
+
+export type ViewportStageTabId = 'viewport' | 'dual-monitor' | 'output-monitor';
+
+export interface RunMonitorState {
+  status: RunStatus;
+  progressPct: number;
+  currentIteration: number | null;
+  forceResidual: number | null;
+  convergenceTarget: number;
+  staticEquilibrium: 'Not Checked' | 'PASSED (Sum RF < 1e-6 N)' | 'Checking...';
+  estimatedSolveTimeSec: number | null;
+  jobName: string;
+  samples: RunMonitorSample[];
+  outputSamples: OutputRequestSample[];
+  consoleLines: string[];
 }
