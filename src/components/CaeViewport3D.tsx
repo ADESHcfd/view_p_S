@@ -319,7 +319,11 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
       const applyViewportBg = (mode: ViewportBgMode) => {
         if (activeBgMode === mode) return;
         activeBgMode = mode;
-        if (mode === 'gradient-steel' || mode === 'gradient-graphite') {
+        if (
+          mode === 'gradient-steel' ||
+          mode === 'gradient-graphite' ||
+          mode === 'gradient-light'
+        ) {
           if (bgCtx) {
             const grad = bgCtx.createLinearGradient(0, 0, 0, 128);
             if (mode === 'gradient-steel') {
@@ -327,6 +331,11 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
               grad.addColorStop(0.52, '#2d3540');
               grad.addColorStop(1, '#1b1f25');
               fogObj.color.setHex(0x28303b);
+            } else if (mode === 'gradient-light') {
+              grad.addColorStop(0, '#eef3f9');
+              grad.addColorStop(0.55, '#dce3ec');
+              grad.addColorStop(1, '#c6d0dc');
+              fogObj.color.setHex(0xdce3ec);
             } else {
               grad.addColorStop(0, '#454850');
               grad.addColorStop(0.52, '#2b2e33');
@@ -338,8 +347,9 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
           }
           bgTex.needsUpdate = true;
           scene.background = bgTex;
-          gridHelper.visible = true;
-          lightGridHelper.visible = false;
+          const isLight = mode === 'gradient-light';
+          gridHelper.visible = !isLight;
+          lightGridHelper.visible = isLight;
         } else {
           const hex =
             mode === 'solid-light'
@@ -1273,12 +1283,12 @@ export const CaeViewport3D = forwardRef<CaeViewportHandle, CaeViewport3DProps>(
         : 'cursor-default';
 
     return (
-      <div className={`w-full h-full relative bg-[#181a1d] ${cursorClass}`}>
+      <div className={`w-full h-full relative bg-[var(--cae-viewport-bg)] ${cursorClass}`}>
         <div ref={mountRef} className="w-full h-full" />
         {webglError && (
-          <div className="absolute inset-0 flex items-center justify-center bg-[#181a1d] text-[#c8ccd2] tabular-nums text-xs p-6">
-            <div className="border border-[#484b52] bg-[#202225] p-4 max-w-md space-y-2">
-              <div className="text-[#e6e8ec] font-semibold">
+          <div className="absolute inset-0 flex items-center justify-center bg-[var(--cae-viewport-bg)] text-[var(--cae-text-body)] tabular-nums text-xs p-6">
+            <div className="border border-[var(--cae-border-hud)] bg-[var(--cae-card-bg)] p-4 max-w-md space-y-2">
+              <div className="text-[var(--cae-text-bright)] font-semibold">
                 3D Viewport Render Fallback
               </div>
               <div>{webglError}</div>

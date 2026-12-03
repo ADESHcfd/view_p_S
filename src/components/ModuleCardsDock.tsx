@@ -8,13 +8,8 @@ import {
   SkipForward,
 } from 'lucide-react';
 import {
-  COLOR_PALETTES,
-  evaluateFieldNormalized,
-  FIELD_METADATA,
-  formatSci,
   MODEL_MATERIAL_PROPS,
   MODEL_SPECS,
-  scalarFromNormalized,
   SIMULATION_FRAMES,
 } from '../cae/physicsData';
 import {
@@ -139,39 +134,38 @@ const Card: React.FC<{
   rightLabel?: string;
   children: React.ReactNode;
 }> = ({ title, rightLabel, children }) => (
-  <div className="bg-[#202225] border border-[#3a3d44]">
-    <div className="h-6 bg-[#2b2d30] border-b border-[#34373d] px-2 flex items-center justify-between text-[10.5px] font-semibold text-[#d8dbe0]">
+  <div className="bg-[var(--cae-card-bg)] border border-[var(--cae-border-card)]">
+    <div className="h-6 bg-[var(--cae-card-hdr)] border-b border-[var(--cae-border-subtle)] px-2 flex items-center justify-between text-[10.5px] font-semibold text-[var(--cae-text-main)]">
       <span>{title}</span>
       {rightLabel && (
-        <span className="text-[9.5px] font-normal tabular-nums text-[#8e939c]">
+        <span className="text-[9.5px] font-normal tabular-nums text-[var(--cae-text-dim)]">
           {rightLabel}
         </span>
       )}
     </div>
-    <div className="p-2 text-[10.5px] text-[#c8ccd2]">{children}</div>
+    <div className="p-2 text-[10.5px] text-[var(--cae-text-body)]">{children}</div>
   </div>
 );
 
 const KVRow: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div className="flex items-center justify-between py-0.5 border-b border-[#2a2d32] last:border-b-0 tabular-nums text-[10px]">
-    <span className="text-[#8e939c]">{label}</span>
-    <span className="text-[#e6e8ec] text-right">{value}</span>
+  <div className="flex items-center justify-between py-0.5 border-b border-[var(--cae-border-row)] last:border-b-0 tabular-nums text-[10px]">
+    <span className="text-[var(--cae-text-dim)]">{label}</span>
+    <span className="text-[var(--cae-text-bright)] text-right">{value}</span>
   </div>
 );
 
 export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
   const spec = MODEL_SPECS[props.modelId];
   const mat = MODEL_MATERIAL_PROPS[props.modelId];
-  const fieldMeta = FIELD_METADATA[props.activeField];
 
   if (!props.open) {
     return (
-      <div className="w-7 bg-[#25272a] border-r border-[#18191b] flex flex-col items-center py-2 shrink-0 select-none z-20">
+      <div className="w-7 bg-[var(--cae-panel-bg)] border-r border-[var(--cae-border-seam)] flex flex-col items-center py-2 shrink-0 select-none z-20">
         <button
           type="button"
           onClick={props.onToggleOpen}
           title="Expand Settings & Material Panel"
-          className="text-[#a4a8b0] hover:text-white p-1"
+          className="text-[var(--cae-text-sub)] hover:text-[var(--cae-text-bright)] p-1"
         >
           <PanelLeftOpen size={14} strokeWidth={1.6} />
         </button>
@@ -179,43 +173,26 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
     );
   }
 
-  const coreVal = scalarFromNormalized(
-    evaluateFieldNormalized(0.05, 0.92, 0, props.timeNorm, props.activeField, props.modelId),
-    props.activeField
-  );
-  const skinVal = scalarFromNormalized(
-    evaluateFieldNormalized(0.62, -0.5, 0.4, props.timeNorm, props.activeField, props.modelId),
-    props.activeField
-  );
-  const filletVal = scalarFromNormalized(
-    evaluateFieldNormalized(0.54, -0.06, 0.4, props.timeNorm, props.activeField, props.modelId),
-    props.activeField
-  );
-  const baseVal = scalarFromNormalized(
-    evaluateFieldNormalized(0.3, -1.16, 0, props.timeNorm, props.activeField, props.modelId),
-    props.activeField
-  );
-
   const btnCls = (active: boolean) =>
     `px-2 py-1 text-[10px] tabular-nums border text-center transition-none ${
       active
-        ? 'bg-[#38557a] border-[#52739e] text-white font-semibold'
-        : 'bg-[#2b2d30] border-[#3e4147] text-[#c8ccd2] hover:bg-[#34373d] hover:text-white'
+        ? 'bg-[var(--cae-accent-bg)] border-[var(--cae-accent-border)] text-white font-semibold'
+        : 'bg-[var(--cae-btn-bg)] border-[var(--cae-border-ctrl)] text-[var(--cae-text-body)] hover:bg-[var(--cae-btn-hover)] hover:text-[var(--cae-text-bright)]'
     }`;
 
   const inputCls =
-    'w-full bg-[#181a1d] border border-[#3e4147] focus:border-[#5c7ea8] text-[#e6e8ec] px-1.5 py-0.5 text-[10px] tabular-nums outline-none';
+    'w-full bg-[var(--cae-input-bg)] border border-[var(--cae-border-ctrl)] focus:border-[var(--cae-accent-focus)] text-[var(--cae-text-bright)] px-1.5 py-0.5 text-[10px] tabular-nums outline-none';
 
   const activeTabLabel =
     TABS.find((t) => t.id === props.activeTab)?.label ?? 'Inputs & Materials';
 
   return (
-    <div className="w-[365px] xl:w-[405px] bg-[#25272a] border-r border-[#18191b] flex flex-col shrink-0 select-none z-20">
+    <div className="w-[365px] xl:w-[405px] bg-[var(--cae-panel-bg)] border-r border-[var(--cae-border-seam)] flex flex-col shrink-0 select-none z-20">
       {/* Compact section header */}
-      <div className="h-6 bg-[#2b2d30] border-b border-[#18191b] flex items-center justify-between px-2 font-semibold text-[11px] text-[#d8dbe0] shrink-0">
+      <div className="h-6 bg-[var(--cae-card-hdr)] border-b border-[var(--cae-border-seam)] flex items-center justify-between px-2 font-semibold text-[11px] text-[var(--cae-text-main)] shrink-0">
         <span>{activeTabLabel}</span>
         <button
-          className="text-[#92969f] hover:text-white"
+          className="text-[var(--cae-text-muted)] hover:text-[var(--cae-text-bright)]"
           type="button"
           title="Collapse Settings & Material Panel"
           onClick={props.onToggleOpen}
@@ -283,7 +260,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                     'success'
                   )
                 }
-                className="mt-2 w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#d8dbe0] hover:bg-[#38557a] hover:text-white tabular-nums text-[10px]"
+                className="mt-2 w-full py-1 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] text-[var(--cae-text-main)] hover:bg-[var(--cae-accent-bg)] hover:text-white tabular-nums text-[10px]"
               >
                 Verify Mesh Quality (Jacobian)
               </button>
@@ -357,8 +334,8 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                 }
                 className={`mt-2 w-full py-1 tabular-nums text-[10px] border ${
                   props.selectedTreeItem === 'surf-quench'
-                    ? 'bg-[#38557a] border-[#52739e] text-white'
-                    : 'bg-[#2b2d30] border-[#3e4147] text-[#d8dbe0] hover:bg-[#34373d]'
+                    ? 'bg-[var(--cae-accent-bg)] border-[var(--cae-accent-border)] text-white'
+                    : 'bg-[var(--cae-btn-bg)] border-[var(--cae-border-ctrl)] text-[var(--cae-text-main)] hover:bg-[var(--cae-btn-hover)]'
                 }`}
               >
                 {props.selectedTreeItem === 'surf-quench'
@@ -381,8 +358,8 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                 }
                 className={`mt-2 w-full py-1 tabular-nums text-[10px] border ${
                   props.selectedTreeItem === 'bc-fixity'
-                    ? 'bg-[#38557a] border-[#52739e] text-white'
-                    : 'bg-[#2b2d30] border-[#3e4147] text-[#d8dbe0] hover:bg-[#34373d]'
+                    ? 'bg-[var(--cae-accent-bg)] border-[var(--cae-accent-border)] text-white'
+                    : 'bg-[var(--cae-btn-bg)] border-[var(--cae-border-ctrl)] text-[var(--cae-text-main)] hover:bg-[var(--cae-btn-hover)]'
                 }`}
               >
                 {props.selectedTreeItem === 'bc-fixity'
@@ -465,7 +442,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
             <Card title="Time Incrementation & Substeps" rightLabel="Step Controls">
               <div className="grid grid-cols-2 gap-1.5 mb-2">
                 <div>
-                  <div className="text-[9px] text-[#8e939c]">Initial Inc (s)</div>
+                  <div className="text-[9px] text-[var(--cae-text-dim)]">Initial Inc (s)</div>
                   <input
                     type="number"
                     step="0.01"
@@ -480,7 +457,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                   />
                 </div>
                 <div>
-                  <div className="text-[9px] text-[#8e939c]">Total Time (s)</div>
+                  <div className="text-[9px] text-[var(--cae-text-dim)]">Total Time (s)</div>
                   <input
                     type="number"
                     step="0.5"
@@ -495,7 +472,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                   />
                 </div>
                 <div>
-                  <div className="text-[9px] text-[#8e939c]">NSUBST Init</div>
+                  <div className="text-[9px] text-[var(--cae-text-dim)]">NSUBST Init</div>
                   <input
                     type="number"
                     value={props.analysisState.nsubstInit}
@@ -509,7 +486,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                   />
                 </div>
                 <div>
-                  <div className="text-[9px] text-[#8e939c]">NSUBST Max</div>
+                  <div className="text-[9px] text-[var(--cae-text-dim)]">NSUBST Max</div>
                   <input
                     type="number"
                     value={props.analysisState.nsubstMax}
@@ -523,7 +500,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                   />
                 </div>
                 <div>
-                  <div className="text-[9px] text-[#8e939c]">NSUBST Min</div>
+                  <div className="text-[9px] text-[var(--cae-text-dim)]">NSUBST Min</div>
                   <input
                     type="number"
                     value={props.analysisState.nsubstMin}
@@ -537,7 +514,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                   />
                 </div>
                 <div>
-                  <div className="text-[9px] text-[#8e939c]">NEQIT Max Iter</div>
+                  <div className="text-[9px] text-[var(--cae-text-dim)]">NEQIT Max Iter</div>
                   <input
                     type="number"
                     value={props.analysisState.neqit}
@@ -554,9 +531,9 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
             </Card>
 
             <Card title="Parallelisation & Matrix Solver" rightLabel={`${props.analysisState.threads} Threads`}>
-              <div className="flex items-center justify-between text-[9.5px] text-[#92969f] mb-1">
+              <div className="flex items-center justify-between text-[9.5px] text-[var(--cae-text-muted)] mb-1">
                 <span>OMP_NUM_THREADS</span>
-                <span className="text-[#e6e8ec] font-semibold">
+                <span className="text-[var(--cae-text-bright)] font-semibold">
                   {props.analysisState.threads} cores
                 </span>
               </div>
@@ -573,7 +550,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                 }
                 className="w-full accent-[#5c7ea8] mb-2"
               />
-              <div className="text-[9px] text-[#8e939c] mb-0.5">Matrix Solver</div>
+              <div className="text-[9px] text-[var(--cae-text-dim)] mb-0.5">Matrix Solver</div>
               <select
                 aria-label="Matrix Solver"
                 value={props.analysisState.matrixSolver}
@@ -583,7 +560,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                     matrixSolver: e.target.value as AnalysisSettingsState['matrixSolver'],
                   })
                 }
-                className="w-full bg-[#181a1d] border border-[#3e4147] text-[#e6e8ec] px-1.5 py-1 text-[10px] outline-none"
+                className="w-full bg-[var(--cae-input-bg)] border border-[var(--cae-border-ctrl)] text-[var(--cae-text-bright)] px-1.5 py-1 text-[10px] outline-none"
               >
                 <option value="PARDISO">PARDISO (Direct Parallel)</option>
                 <option value="SPOOLES">SPOOLES</option>
@@ -595,9 +572,9 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
 
             <Card title="Transient Quench Playback" rightLabel={`Frame ${props.activeFrameIndex}`}>
               <KVRow label="Elapsed Time" value={`${props.currentTime.toFixed(3)} / 12.500 s`} />
-              <div className="w-full h-2 bg-[#181a1d] border border-[#34373d] my-2">
+              <div className="w-full h-2 bg-[var(--cae-input-bg)] border border-[var(--cae-border-subtle)] my-2">
                 <div
-                  className="h-full bg-[#5c7ea8]"
+                  className="h-full bg-[var(--cae-accent-focus)]"
                   style={{ width: `${Math.min(100, Math.max(0, props.timeNorm * 100))}%` }}
                 />
               </div>
@@ -605,7 +582,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                 <button
                   type="button"
                   onClick={() => props.onStepFrame(-1)}
-                  className="py-1 bg-[#2b2d30] border border-[#3e4147] hover:bg-[#34373d] flex items-center justify-center gap-1"
+                  className="py-1 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] hover:bg-[var(--cae-btn-hover)] flex items-center justify-center gap-1"
                 >
                   <SkipBack size={11} />
                   <span>Prev</span>
@@ -623,7 +600,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                 <button
                   type="button"
                   onClick={() => props.onStepFrame(1)}
-                  className="py-1 bg-[#2b2d30] border border-[#3e4147] hover:bg-[#34373d] flex items-center justify-center gap-1"
+                  className="py-1 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] hover:bg-[var(--cae-btn-hover)] flex items-center justify-center gap-1"
                 >
                   <span>Next</span>
                   <SkipForward size={11} />
@@ -639,8 +616,8 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                       onClick={() => props.onSelectFrame(frame.index)}
                       className={`w-full flex items-center justify-between px-2 py-0.5 tabular-nums text-[9.5px] border ${
                         active
-                          ? 'bg-[#38557a] border-[#52739e] text-white font-semibold'
-                          : 'bg-[#26282b] border-[#34373d] text-[#c8ccd2] hover:bg-[#313337]'
+                          ? 'bg-[var(--cae-accent-bg)] border-[var(--cae-accent-border)] text-white font-semibold'
+                          : 'bg-[var(--cae-row-alt)] border-[var(--cae-border-subtle)] text-[var(--cae-text-body)] hover:bg-[var(--cae-row-hover)]'
                       }`}
                     >
                       <span>Increment {frame.index}</span>
@@ -655,75 +632,25 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
 
         {props.activeTab === 'fields' && (
           <>
-            <Card title="Active Field Variable" rightLabel={fieldMeta.shortName}>
-              <div className="grid grid-cols-2 gap-1 mb-2">
-                {(['NT11', 'MISES', 'UMAG', 'SDV1'] as FieldId[]).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => props.onSelectField(f)}
-                    className={btnCls(props.activeField === f)}
-                  >
-                    {f}
-                  </button>
-                ))}
-              </div>
-              <KVRow label="Description" value={fieldMeta.label} />
-              <KVRow label="Units" value={fieldMeta.unitLabel} />
-              <KVRow label="Min Bound" value={formatSci(fieldMeta.min)} />
-              <KVRow label="Max Bound" value={formatSci(fieldMeta.max)} />
-            </Card>
-
-            <Card title="Color Scale & Banding" rightLabel={props.discreteBands ? 'Solid Bands' : 'Gradient'}>
-              <div className="grid grid-cols-3 gap-1 mb-2">
-                {(['rainbow', 'viridis', 'inferno'] as ColorMapId[]).map((cm) => (
-                  <button
-                    key={cm}
-                    type="button"
-                    onClick={() => props.onChangeColorMap(cm)}
-                    className={btnCls(props.colorMap === cm)}
-                  >
-                    {cm === 'rainbow' ? 'Rainbow' : cm === 'viridis' ? 'Viridis' : 'Thermal'}
-                  </button>
-                ))}
-              </div>
-              <div className="h-2.5 w-full flex border border-[#141517] mb-2">
-                {COLOR_PALETTES[props.colorMap].bandsTopToBottom
-                  .slice()
-                  .reverse()
-                  .map((hex, i) => (
-                    <div key={hex + i} className="flex-1 h-full" style={{ backgroundColor: hex }} />
-                  ))}
-              </div>
-              <div className="grid grid-cols-2 gap-1">
-                <button
-                  type="button"
-                  onClick={props.onToggleDiscreteBands}
-                  className={btnCls(props.discreteBands)}
-                >
-                  {props.discreteBands ? 'Solid Bands' : 'Smooth Grad'}
-                </button>
-                <button
-                  type="button"
-                  onClick={props.onToggleContour}
-                  className={btnCls(props.showContour)}
-                >
-                  {props.showContour ? 'Contour: ON' : 'Solid Steel'}
-                </button>
-              </div>
+            <Card title="Geometry & Mesh Inspection" rightLabel={spec.partName}>
+              <KVRow label="File" value={spec.fileName} />
+              <KVRow label="Element Type" value="Hex8 (C3D8R)" />
+              <KVRow label="Elements" value={spec.elementsCount.toLocaleString()} />
+              <KVRow label="Nodes" value={spec.nodesCount.toLocaleString()} />
+              <KVRow label="Min Jacobian" value={spec.minJacobian.toFixed(3)} />
             </Card>
 
             <Card
               title="Viewport Background"
               rightLabel={props.viewportBg.startsWith('gradient') ? 'Gradient' : 'Solid'}
             >
-              <div className="grid grid-cols-2 gap-1 mb-1.5">
+              <div className="grid grid-cols-3 gap-1 mb-1.5">
                 <button
                   type="button"
                   onClick={() => props.onChangeViewportBg('gradient-steel')}
                   className={btnCls(props.viewportBg === 'gradient-steel')}
                 >
-                  Steel Gradient
+                  Steel Grad
                 </button>
                 <button
                   type="button"
@@ -731,6 +658,13 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                   className={btnCls(props.viewportBg === 'gradient-graphite')}
                 >
                   Graphite Grad
+                </button>
+                <button
+                  type="button"
+                  onClick={() => props.onChangeViewportBg('gradient-light')}
+                  className={btnCls(props.viewportBg === 'gradient-light')}
+                >
+                  Light Grad
                 </button>
               </div>
               <div className="grid grid-cols-3 gap-1">
@@ -758,19 +692,7 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
               </div>
             </Card>
 
-            <Card title="Deformation & Regional Readout" rightLabel={`${props.deformScale.toFixed(1)}x`}>
-              <div className="grid grid-cols-4 gap-1 mb-2">
-                {[1.0, 2.0, 5.0, 10.0].map((scale) => (
-                  <button
-                    key={scale}
-                    type="button"
-                    onClick={() => props.onChangeDeformScale(scale)}
-                    className={btnCls(Math.abs(props.deformScale - scale) < 0.01)}
-                  >
-                    {scale}x
-                  </button>
-                ))}
-              </div>
+            <Card title="Camera Projection & Section" rightLabel={props.isPerspective ? 'Perspective' : 'Orthographic'}>
               <div className="grid grid-cols-2 gap-1 mb-2">
                 <button
                   type="button"
@@ -787,10 +709,9 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                   {props.isPerspective ? 'Perspective' : 'Orthographic'}
                 </button>
               </div>
-              <KVRow label="Core Axis" value={`${coreVal.toFixed(2)} ${fieldMeta.unit}`} />
-              <KVRow label="R5 Fillet" value={`${filletVal.toFixed(2)} ${fieldMeta.unit}`} />
-              <KVRow label="Outer Skin" value={`${skinVal.toFixed(2)} ${fieldMeta.unit}`} />
-              <KVRow label="Base Plane" value={`${baseVal.toFixed(2)} ${fieldMeta.unit}`} />
+              <KVRow label="Core Set" value="SET_HEX8_CORE" />
+              <KVRow label="Outer Surface" value="SURF_QUENCH_EXT" />
+              <KVRow label="Base Fixity" value="BC_BASE_FIXITY (UY=0)" />
             </Card>
           </>
         )}
@@ -798,12 +719,11 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
         {props.activeTab === 'probes' && (
           <>
             <Card title="Query Mode & Picking" rightLabel={props.probeArmed ? 'Armed' : 'Shift+Click'}>
-              <div className="grid grid-cols-3 gap-1 mb-2">
+              <div className="grid grid-cols-2 gap-1 mb-2">
                 {(
                   [
                     { id: 'nodes', label: 'Nodes' },
                     { id: 'elements', label: 'Elements' },
-                    { id: 'path', label: 'Path Plot' },
                   ] as { id: ProbeMode; label: string }[]
                 ).map((pm) => (
                   <button
@@ -856,41 +776,34 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                 }
               />
               <KVRow
-                label={fieldMeta.shortName}
-                value={
-                  props.cursor.active
-                    ? `${props.cursor.scalarValue.toFixed(2)} ${fieldMeta.unit}`
-                    : '-'
-                }
+                label="Region / Zone"
+                value={props.cursor.active ? props.cursor.zoneName : '-'}
               />
             </Card>
 
             <Card title="Active Probe Callouts" rightLabel={`${props.probes.length} Items`}>
               <div className="space-y-1 max-h-36 overflow-y-auto cae-scroll">
-                {props.probes.map((p) => {
-                  const val = scalarFromNormalized(p.scalarNorm, props.activeField);
-                  return (
-                    <div
-                      key={p.id}
-                      className="p-1.5 bg-[#26282b] border border-[#34373d] tabular-nums text-[9.5px]"
-                    >
-                      <div className="text-[#e6e8ec] font-semibold truncate">{p.label}</div>
-                      <div className="flex justify-between text-[#92969f] mt-0.5">
-                        <span>
-                          #{p.nodeId} ({p.engPos[2].toFixed(0)} mm)
-                        </span>
-                        <span className="text-[#d8dbe0]">
-                          {val.toFixed(1)} {fieldMeta.unit}
-                        </span>
-                      </div>
+                {props.probes.map((p) => (
+                  <div
+                    key={p.id}
+                    className="p-1.5 bg-[var(--cae-row-alt)] border border-[var(--cae-border-subtle)] tabular-nums text-[9.5px]"
+                  >
+                    <div className="text-[var(--cae-text-bright)] font-semibold truncate">{p.label}</div>
+                    <div className="flex justify-between text-[var(--cae-text-muted)] mt-0.5">
+                      <span>
+                        Node #{p.nodeId} | Elem #{p.elemId}
+                      </span>
+                      <span className="text-[var(--cae-text-main)]">
+                        ({p.engPos[0].toFixed(1)}, {p.engPos[1].toFixed(1)}, {p.engPos[2].toFixed(1)}) mm
+                      </span>
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
               <button
                 type="button"
                 onClick={props.onClearUserProbes}
-                className="mt-2 w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#c8ccd2] hover:bg-[#34373d] hover:text-white tabular-nums text-[10px]"
+                className="mt-2 w-full py-1 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] text-[var(--cae-text-body)] hover:bg-[var(--cae-btn-hover)] hover:text-[var(--cae-text-bright)] tabular-nums text-[10px]"
               >
                 Clear User Probes
               </button>
@@ -901,21 +814,21 @@ export const ModuleCardsDock: React.FC<ModuleCardsDockProps> = (props) => {
                 <button
                   type="button"
                   onClick={props.onExportCsv}
-                  className="w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#d8dbe0] hover:bg-[#38557a] hover:text-white tabular-nums text-[10px]"
+                  className="w-full py-1 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] text-[var(--cae-text-main)] hover:bg-[var(--cae-accent-bg)] hover:text-white tabular-nums text-[10px]"
                 >
                   Export Nodal Probes (.csv)
                 </button>
                 <button
                   type="button"
                   onClick={props.onExportPng}
-                  className="w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#d8dbe0] hover:bg-[#38557a] hover:text-white tabular-nums text-[10px]"
+                  className="w-full py-1 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] text-[var(--cae-text-main)] hover:bg-[var(--cae-accent-bg)] hover:text-white tabular-nums text-[10px]"
                 >
                   Capture Viewport Snapshot (.png)
                 </button>
                 <button
                   type="button"
                   onClick={props.onExportLogs}
-                  className="w-full py-1 bg-[#2b2d30] border border-[#3e4147] text-[#d8dbe0] hover:bg-[#38557a] hover:text-white tabular-nums text-[10px]"
+                  className="w-full py-1 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] text-[var(--cae-text-main)] hover:bg-[var(--cae-accent-bg)] hover:text-white tabular-nums text-[10px]"
                 >
                   Save Solver Log (.log)
                 </button>

@@ -31,6 +31,7 @@ import {
   ProbeMode,
   RenderMode,
   ScalarMaterialState,
+  ThemeMode,
   TopModuleTabId,
   TreeSelectionId,
   ViewportBgMode,
@@ -173,19 +174,34 @@ export default function App() {
   const [analysisState, setAnalysisState] =
     useState<AnalysisSettingsState>(DEFAULT_ANALYSIS);
 
-  // Viewport Display State
+  // Theme & Viewport Display State
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      return localStorage.getItem('salty-theme') === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
   const [renderMode, setRenderMode] = useState<RenderMode>('shaded-edges');
   const [colorMap, setColorMap] = useState<ColorMapId>('rainbow');
-  const [viewportBg, setViewportBg] = useState<ViewportBgMode>('gradient-steel');
+  const [viewportBg, setViewportBg] = useState<ViewportBgMode>(() => {
+    try {
+      return localStorage.getItem('salty-theme') === 'light'
+        ? 'gradient-light'
+        : 'gradient-steel';
+    } catch {
+      return 'gradient-steel';
+    }
+  });
   const [discreteBands, setDiscreteBands] = useState<boolean>(true);
   const [isPerspective, setIsPerspective] = useState<boolean>(true);
   const [deformScale, setDeformScale] = useState<number>(1.0);
   const [cutaway, setCutaway] = useState<boolean>(false);
 
-  // Layer Toggles
+  // Layer Toggles (Pre-processor: solid machined steel + mesh edges, no post-processing contour map)
   const [showBcs, setShowBcs] = useState<boolean>(true);
   const [showCsys, setShowCsys] = useState<boolean>(true);
-  const [showContour, setShowContour] = useState<boolean>(true);
+  const [showContour, setShowContour] = useState<boolean>(false);
   const [showNodeIds, setShowNodeIds] = useState<boolean>(true);
 
   // Navigation & Probing
@@ -227,6 +243,31 @@ export default function App() {
       ]);
     },
     []
+  );
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.classList.toggle('dark', theme === 'dark');
+    try {
+      localStorage.setItem('salty-theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  const handleChangeTheme = useCallback(
+    (nextTheme: ThemeMode) => {
+      setTheme(nextTheme);
+      setViewportBg((prev) => {
+        if (nextTheme === 'light') {
+          return prev.startsWith('solid') ? 'solid-light' : 'gradient-light';
+        }
+        return prev.startsWith('solid') ? 'solid-dark' : 'gradient-steel';
+      });
+      addLog(`[THEME] Switched to ${nextTheme} theme.`, 'info');
+    },
+    [addLog]
   );
 
   // Transient quench animation playback loop
@@ -292,7 +333,7 @@ export default function App() {
         }
       } else if (tab === 'post') {
         setActiveTab('fields');
-        setShowContour(true);
+        setShowContour(false);
         setSelectedTreeItem(`field-${activeField}` as TreeSelectionId);
       }
       addLog(`[TAB] Switched to ${tab}`, 'info');
@@ -315,7 +356,7 @@ export default function App() {
         setShowBcs(true);
         setSelectedTreeItem('step');
       } else if (tab === 'fields') {
-        setShowContour(true);
+        setShowContour(false);
         setSelectedTreeItem(`field-${activeField}` as TreeSelectionId);
       }
     },
@@ -527,11 +568,11 @@ export default function App() {
   const handleSelectField = useCallback(
     (f: FieldId) => {
       setActiveField(f);
-      setShowContour(true);
+      setShowContour(false);
       setSelectedTreeItem(`field-${f}` as TreeSelectionId);
       const meta = FIELD_METADATA[f];
       addLog(
-        `[FIELD] ${meta.shortName} - ${meta.label} (${meta.unitLabel})`,
+        `[QUERY] Selected variable ${meta.shortName} - ${meta.label}`,
         'accent'
       );
     },
@@ -666,20 +707,20 @@ export default function App() {
     setAnalysisState(DEFAULT_ANALYSIS);
     setRenderMode('shaded-edges');
     setColorMap('rainbow');
-    setViewportBg('gradient-steel');
+    setViewportBg(theme === 'light' ? 'gradient-light' : 'gradient-steel');
     setDiscreteBands(true);
     setIsPerspective(true);
     setDeformScale(1.0);
     setCutaway(false);
     setShowBcs(true);
     setShowCsys(true);
-    setShowContour(true);
+    setShowContour(false);
     setShowNodeIds(true);
     setProbes(getDefaultProbes('billet'));
     setSelectedTreeItem('inputs-root');
     viewportRef.current?.fitAll();
     addLog('[RESET] Restored default Inputs & Materials (AA6082 Billet_Quench_v4).', 'success');
-  }, [addLog]);
+  }, [addLog, theme]);
 
   const handleCommand = useCallback(
     (raw: string) => {
@@ -687,9 +728,16 @@ export default function App() {
       addLog(`> ${raw}`, 'info');
       if (cmd === 'help') {
         addLog(
-          'Commands: plot [nt11|mises|umag|sdv1], slice [on|off], frame [0|10|20|30|40], iso, front, right, top, fit, reset',
+          'Commands: theme [dark|light], slice [on|off], frame [0|10|20|30|40], iso, front, right, top, fit, reset',
           'accent'
         );
+      } else if (cmd.startsWith('theme ')) {
+        const arg = cmd.split(/\s+/)[1];
+        if (arg === 'dark' || arg === 'light') {
+          handleChangeTheme(arg);
+        } else {
+          addLog('Valid themes: dark, light', 'warn');
+        }
       } else if (cmd.startsWith('plot ')) {
         const f = cmd.split(/\s+/)[1]?.toUpperCase();
         if (f === 'NT11' || f === 'MISES' || f === 'UMAG' || f === 'SDV1') {
@@ -729,6 +777,7 @@ export default function App() {
       addLog,
       cutaway,
       handleCameraPreset,
+      handleChangeTheme,
       handleResetAll,
       handleSelectField,
       handleSelectFrame,
@@ -759,13 +808,15 @@ export default function App() {
     activeTopTab === 'structural' || activeTopTab === 'post';
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-[#2b2d30] text-[#d8dbe0] select-none overflow-hidden text-[11px]">
+    <div className="flex flex-col h-screen w-screen bg-[var(--cae-app-bg)] text-[var(--cae-text-main)] select-none overflow-hidden text-[11px]">
       {/* 1 & 2: Compact Title Bar & Main Application Tab Bar */}
       <TopMenuAndToolbar
         modelId={modelId}
         activeTopTab={activeTopTab}
         currentTime={currentTime}
+        theme={theme}
         onSelectTopTab={handleSelectTopTab}
+        onChangeTheme={handleChangeTheme}
         onToggleLog={() => setLogOpen((v) => !v)}
         onExportPng={handleExportPng}
         onResetAll={handleResetAll}
@@ -773,9 +824,9 @@ export default function App() {
 
       {/* Sibling Top-Level Module Panels (when not on Structural FEA Pipeline or Post Processor) */}
       {!showViewportWorkspace && (
-        <div className="flex-1 overflow-y-auto cae-scroll bg-[#25272a] p-4">
-          <div className="max-w-3xl mx-auto bg-[#202225] border border-[#3a3d44]">
-            <div className="h-7 bg-[#2b2d30] border-b border-[#34373d] px-3 flex items-center justify-between font-semibold text-[11.5px] text-[#e6e8ec]">
+        <div className="flex-1 overflow-y-auto cae-scroll bg-[var(--cae-panel-bg)] p-4">
+          <div className="max-w-3xl mx-auto bg-[var(--cae-card-bg)] border border-[var(--cae-border-card)]">
+            <div className="h-7 bg-[var(--cae-card-hdr)] border-b border-[var(--cae-border-subtle)] px-3 flex items-center justify-between font-semibold text-[11.5px] text-[var(--cae-text-bright)]">
               <span>
                 {activeTopTab === 'htc'
                   ? 'Convective HTC Predictor'
@@ -788,32 +839,32 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleSelectTopTab('structural')}
-                className="px-2.5 py-0.5 bg-[#38557a] border border-[#52739e] text-[10px] text-white font-semibold hover:bg-[#42638f]"
+                className="px-2.5 py-0.5 bg-[var(--cae-accent-bg)] border border-[var(--cae-accent-border)] text-[10px] text-white font-semibold hover:bg-[var(--cae-accent-hover)]"
               >
                 Open in Salty Solver
               </button>
             </div>
-            <div className="p-4 text-[11px] text-[#c8ccd2] space-y-3">
+            <div className="p-4 text-[11px] text-[var(--cae-text-body)] space-y-3">
               {activeTopTab === 'htc' && (
                 <>
                   <div className="grid grid-cols-2 gap-3 tabular-nums">
-                    <div className="bg-[#181a1d] border border-[#34373d] p-2.5">
-                      <div className="text-[#92969f] text-[10px]">Active Film Surface</div>
-                      <div className="text-[#e6e8ec] font-semibold mt-0.5">SURF_QUENCH_EXT</div>
+                    <div className="bg-[var(--cae-input-bg)] border border-[var(--cae-border-subtle)] p-2.5">
+                      <div className="text-[var(--cae-text-muted)] text-[10px]">Active Film Surface</div>
+                      <div className="text-[var(--cae-text-bright)] font-semibold mt-0.5">SURF_QUENCH_EXT</div>
                     </div>
-                    <div className="bg-[#181a1d] border border-[#34373d] p-2.5">
-                      <div className="text-[#92969f] text-[10px]">Convective Coefficient</div>
-                      <div className="text-[#e6e8ec] font-semibold mt-0.5">
+                    <div className="bg-[var(--cae-input-bg)] border border-[var(--cae-border-subtle)] p-2.5">
+                      <div className="text-[var(--cae-text-muted)] text-[10px]">Convective Coefficient</div>
+                      <div className="text-[var(--cae-text-bright)] font-semibold mt-0.5">
                         {MODEL_MATERIAL_PROPS[modelId].htcCoeffWm2K.toLocaleString()} W/(m2.K)
                       </div>
                     </div>
-                    <div className="bg-[#181a1d] border border-[#34373d] p-2.5">
-                      <div className="text-[#92969f] text-[10px]">Quench Sink Temp</div>
-                      <div className="text-[#e6e8ec] font-semibold mt-0.5">+25.0 degC</div>
+                    <div className="bg-[var(--cae-input-bg)] border border-[var(--cae-border-subtle)] p-2.5">
+                      <div className="text-[var(--cae-text-muted)] text-[10px]">Quench Sink Temp</div>
+                      <div className="text-[var(--cae-text-bright)] font-semibold mt-0.5">+25.0 degC</div>
                     </div>
-                    <div className="bg-[#181a1d] border border-[#34373d] p-2.5">
-                      <div className="text-[#92969f] text-[10px]">Thermal FRD Input</div>
-                      <div className="text-[#e6e8ec] font-semibold mt-0.5 truncate">
+                    <div className="bg-[var(--cae-input-bg)] border border-[var(--cae-border-subtle)] p-2.5">
+                      <div className="text-[var(--cae-text-muted)] text-[10px]">Thermal FRD Input</div>
+                      <div className="text-[var(--cae-text-bright)] font-semibold mt-0.5 truncate">
                         {paths.tfrd}
                       </div>
                     </div>
@@ -823,7 +874,7 @@ export default function App() {
 
               {activeTopTab === 'prepomax' && (
                 <div className="space-y-3">
-                  <div className="text-[#92969f]">
+                  <div className="text-[var(--cae-text-muted)]">
                     Select active C3D8R geometry &amp; mesh database for Salty Solver:
                   </div>
                   <div className="grid grid-cols-3 gap-2">
@@ -837,8 +888,8 @@ export default function App() {
                           onClick={() => handleSelectModel(mId)}
                           className={`p-2.5 border text-left ${
                             active
-                              ? 'bg-[#38557a] border-[#52739e] text-white'
-                              : 'bg-[#181a1d] border-[#3a3d44] hover:bg-[#2b2d30]'
+                              ? 'bg-[var(--cae-accent-bg)] border-[var(--cae-accent-border)] text-white'
+                              : 'bg-[var(--cae-input-bg)] border-[var(--cae-border-card)] hover:bg-[var(--cae-btn-hover)]'
                           }`}
                         >
                           <div className="font-semibold">{s.partName}</div>
@@ -858,7 +909,7 @@ export default function App() {
               {activeTopTab === 'jmak' && (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[#e6e8ec]">
+                    <span className="font-semibold text-[var(--cae-text-bright)]">
                       Isothermal / Quench JMAK Kinetics (MM_TON_S_C)
                     </span>
                     <label className="flex items-center gap-1.5 text-[10.5px] cursor-pointer">
@@ -872,17 +923,17 @@ export default function App() {
                     </label>
                   </div>
                   <div className="grid grid-cols-3 gap-2 tabular-nums">
-                    <div className="bg-[#181a1d] border border-[#34373d] p-2">
-                      <div className="text-[9.5px] text-[#92969f]">k0 (s^-n)</div>
-                      <div className="text-[#e6e8ec] mt-0.5">{jmak.k0.toExponential(0)}</div>
+                    <div className="bg-[var(--cae-input-bg)] border border-[var(--cae-border-subtle)] p-2">
+                      <div className="text-[9.5px] text-[var(--cae-text-muted)]">k0 (s^-n)</div>
+                      <div className="text-[var(--cae-text-bright)] mt-0.5">{jmak.k0.toExponential(0)}</div>
                     </div>
-                    <div className="bg-[#181a1d] border border-[#34373d] p-2">
-                      <div className="text-[9.5px] text-[#92969f]">Q (J/mol)</div>
-                      <div className="text-[#e6e8ec] mt-0.5">{jmak.Q}</div>
+                    <div className="bg-[var(--cae-input-bg)] border border-[var(--cae-border-subtle)] p-2">
+                      <div className="text-[9.5px] text-[var(--cae-text-muted)]">Q (J/mol)</div>
+                      <div className="text-[var(--cae-text-bright)] mt-0.5">{jmak.Q}</div>
                     </div>
-                    <div className="bg-[#181a1d] border border-[#34373d] p-2">
-                      <div className="text-[9.5px] text-[#92969f]">Avrami n</div>
-                      <div className="text-[#e6e8ec] mt-0.5">{jmak.n}</div>
+                    <div className="bg-[var(--cae-input-bg)] border border-[var(--cae-border-subtle)] p-2">
+                      <div className="text-[9.5px] text-[var(--cae-text-muted)]">Avrami n</div>
+                      <div className="text-[var(--cae-text-bright)] mt-0.5">{jmak.n}</div>
                     </div>
                   </div>
                 </div>
@@ -893,14 +944,14 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleSavePresetJson}
-                    className="px-3 py-1.5 bg-[#2b2d30] border border-[#3e4147] hover:bg-[#34373d] text-[#e6e8ec]"
+                    className="px-3 py-1.5 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] hover:bg-[var(--cae-btn-hover)] text-[var(--cae-text-bright)]"
                   >
                     Export Pipeline Preset (.json)
                   </button>
                   <button
                     type="button"
                     onClick={handleUpdateInp}
-                    className="px-3 py-1.5 bg-[#38557a] border border-[#52739e] text-white font-semibold hover:bg-[#42638f]"
+                    className="px-3 py-1.5 bg-[var(--cae-accent-bg)] border border-[var(--cae-accent-border)] text-white font-semibold hover:bg-[var(--cae-accent-hover)]"
                   >
                     Generate CalculiX Deck (.inp)
                   </button>
@@ -1089,7 +1140,7 @@ export default function App() {
             />
 
             {/* Top-Right Main 3D CAE Viewport */}
-            <div className="flex-1 h-full relative overflow-hidden bg-[#181a1d]">
+            <div className="flex-1 h-full relative overflow-hidden bg-[var(--cae-viewport-bg)]">
               <CaeViewport3D
                 ref={viewportRef}
                 modelId={modelId}
@@ -1157,6 +1208,7 @@ export default function App() {
                   const order: ViewportBgMode[] = [
                     'gradient-steel',
                     'gradient-graphite',
+                    'gradient-light',
                     'solid-dark',
                     'solid-slate',
                     'solid-light',
@@ -1188,7 +1240,6 @@ export default function App() {
             open={logOpen}
             logs={logs}
             cursor={cursor}
-            activeField={activeField}
             onClearLogs={() => setLogs([])}
             onExportLogs={handleExportLogs}
             onCommand={handleCommand}

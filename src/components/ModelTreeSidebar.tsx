@@ -2,13 +2,11 @@ import React from 'react';
 import {
   Anchor,
   Box,
-  Crosshair,
   FileCode2,
   Flame,
   FolderOpen,
   Gauge,
   Layers,
-  Palette,
   PanelLeftClose,
   PanelLeftOpen,
   Pause,
@@ -18,8 +16,6 @@ import {
   Waves,
 } from 'lucide-react';
 import {
-  FIELD_METADATA,
-  formatSci,
   MODEL_MATERIAL_PROPS,
   MODEL_SPECS,
   SIMULATION_FRAMES,
@@ -59,7 +55,6 @@ interface ModelTreeSidebarProps {
 export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
   open,
   modelId,
-  activeField,
   activeFrameIndex,
   isPlaying,
   cutaway,
@@ -71,23 +66,21 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
   analysisState,
   onToggleOpen,
   onSelectTreeItem,
-  onSelectField,
   onSelectFrame,
   onTogglePlay,
   onToggleCutaway,
 }) => {
   const spec = MODEL_SPECS[modelId];
-  const fieldMeta = FIELD_METADATA[activeField];
   const matProps = MODEL_MATERIAL_PROPS[modelId];
 
   if (!open) {
     return (
-      <div className="w-7 bg-[#25272a] border-r border-[#18191b] flex flex-col items-center py-2 shrink-0 select-none z-20">
+      <div className="w-7 bg-[var(--cae-panel-bg)] border-r border-[var(--cae-border-seam)] flex flex-col items-center py-2 shrink-0 select-none z-20">
         <button
           type="button"
           onClick={onToggleOpen}
           title="Expand Pipeline Sidebar"
-          className="text-[#a4a8b0] hover:text-white p-1"
+          className="text-[var(--cae-text-sub)] hover:text-[var(--cae-text-bright)] p-1"
         >
           <PanelLeftOpen size={14} strokeWidth={1.6} />
         </button>
@@ -98,15 +91,15 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
   const sectionCardCls = (active: boolean) =>
     `w-full text-left px-2 py-1.5 border transition-none ${
       active
-        ? 'bg-[#38557a] border-[#52739e] text-white'
-        : 'bg-[#2c2f34] border-[#3a3d44] hover:bg-[#34373d] text-[#e6e8ec]'
+        ? 'bg-[var(--cae-accent-bg)] border-[var(--cae-accent-border)] text-white'
+        : 'bg-[var(--cae-btn-bg)] border-[var(--cae-border-card)] hover:bg-[var(--cae-btn-hover)] text-[var(--cae-text-bright)]'
     }`;
 
   const rowCls = (selected: boolean) =>
     `w-full text-left flex items-center gap-1.5 py-0.5 px-1.5 ${
       selected
-        ? 'bg-[#38557a] text-white font-semibold'
-        : 'hover:bg-[#313337] text-[#c8ccd2]'
+        ? 'bg-[var(--cae-accent-bg)] text-white font-semibold'
+        : 'hover:bg-[var(--cae-row-hover)] text-[var(--cae-text-body)]'
     }`;
 
   const isFileSelected = selectedTreeItem === 'inputs-files';
@@ -121,12 +114,12 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
     selectedTreeItem === 'materials';
 
   return (
-    <div className="w-60 bg-[#25272a] border-r border-[#18191b] flex flex-col shrink-0 select-none z-20">
+    <div className="w-60 bg-[var(--cae-panel-bg)] border-r border-[var(--cae-border-seam)] flex flex-col shrink-0 select-none z-20">
       {/* Header bar */}
-      <div className="h-6 bg-[#2b2d30] border-b border-[#18191b] flex items-center justify-between px-2 font-semibold text-[11px] text-[#d8dbe0] shrink-0">
+      <div className="h-6 bg-[var(--cae-card-hdr)] border-b border-[var(--cae-border-seam)] flex items-center justify-between px-2 font-semibold text-[11px] text-[var(--cae-text-main)] shrink-0">
         <span>Pipeline Navigation</span>
         <button
-          className="text-[#92969f] hover:text-white"
+          className="text-[var(--cae-text-muted)] hover:text-[var(--cae-text-bright)]"
           type="button"
           title="Collapse Pipeline Sidebar"
           onClick={onToggleOpen}
@@ -136,8 +129,8 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
       </div>
 
       {/* Scrollable Navigation Sections */}
-      <div className="flex-1 overflow-y-auto cae-scroll p-1.5 text-[11px] text-[#c8ccd2] space-y-1.5 leading-snug">
-        {/* 1A: FILE SETTINGS (Top Left Entry Card matching blueprint sketch) */}
+      <div className="flex-1 overflow-y-auto cae-scroll p-1.5 text-[11px] text-[var(--cae-text-body)] space-y-1.5 leading-snug">
+        {/* 1A: FILE SETTINGS */}
         <div>
           <button
             type="button"
@@ -153,7 +146,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
             </div>
             <div
               className={`mt-0.5 text-[9.5px] pl-4 ${
-                isFileSelected ? 'text-[#dce6f2]' : 'text-[#92969f]'
+                isFileSelected ? 'text-[var(--cae-accent-subtext)]' : 'text-[var(--cae-text-muted)]'
               }`}
             >
               After loading geom and file name
@@ -161,7 +154,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
           </button>
         </div>
 
-        {/* 1B: MATERIAL PROPERTIES (Second Left Entry Card matching blueprint sketch) */}
+        {/* 1B: MATERIAL PROPERTIES */}
         <div>
           <button
             type="button"
@@ -179,7 +172,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
             </div>
             <div
               className={`mt-0.5 text-[9.5px] pl-4 ${
-                isMaterialSelected ? 'text-[#dce6f2]' : 'text-[#92969f]'
+                isMaterialSelected ? 'text-[var(--cae-accent-subtext)]' : 'text-[var(--cae-text-muted)]'
               }`}
             >
               {constitutiveMode === 'linear'
@@ -191,13 +184,13 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
           </button>
 
           {/* Sub-sections inside Material Properties */}
-          <div className="pl-2.5 mt-1 space-y-0.5 border-l border-[#34373d] ml-2">
+          <div className="pl-2.5 mt-1 space-y-0.5 border-l border-[var(--cae-border-subtle)] ml-2">
             <button
               type="button"
               onClick={() => onSelectTreeItem('inputs-tref')}
               className={rowCls(selectedTreeItem === 'inputs-tref')}
             >
-              <Thermometer size={11.5} strokeWidth={1.6} className="text-[#92969f] shrink-0" />
+              <Thermometer size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
               <span className="truncate">
                 T Reference ({scalarMaterial.tref.toFixed(0)} degC)
               </span>
@@ -207,7 +200,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
               onClick={() => onSelectTreeItem('inputs-elastic')}
               className={rowCls(selectedTreeItem === 'inputs-elastic')}
             >
-              <Box size={11.5} strokeWidth={1.6} className="text-[#92969f] shrink-0" />
+              <Box size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
               <span className="truncate">Elasticity &amp; Curve Tables</span>
             </button>
             <button
@@ -215,7 +208,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
               onClick={() => onSelectTreeItem('inputs-creep')}
               className={rowCls(selectedTreeItem === 'inputs-creep')}
             >
-              <Gauge size={11.5} strokeWidth={1.6} className="text-[#92969f] shrink-0" />
+              <Gauge size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
               <span className="truncate">
                 Garofalo Creep ({constitutiveMode !== 'linear' && creepState.enabled ? '*VISCO' : 'Off'})
               </span>
@@ -225,7 +218,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
               onClick={() => onSelectTreeItem('inputs-thermal')}
               className={rowCls(selectedTreeItem === 'inputs-thermal')}
             >
-              <Waves size={11.5} strokeWidth={1.6} className="text-[#92969f] shrink-0" />
+              <Waves size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
               <span className="truncate">
                 Thermal k / Cp ({analysisState.couplingMode})
               </span>
@@ -235,7 +228,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
               onClick={() => onSelectTreeItem('inputs-jmak')}
               className={rowCls(selectedTreeItem === 'inputs-jmak')}
             >
-              <Flame size={11.5} strokeWidth={1.6} className="text-[#92969f] shrink-0" />
+              <Flame size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
               <span className="truncate">
                 JMAK Kinetics ({jmakState.useTtt ? 'TTT Model' : 'Arrhenius'})
               </span>
@@ -250,15 +243,15 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
             onClick={() => onSelectTreeItem('parts')}
             className={`w-full text-left flex items-center gap-1.5 py-1 px-1.5 ${
               selectedTreeItem === 'parts' || selectedTreeItem === 'model'
-                ? 'bg-[#38557a] text-white font-semibold'
-                : 'hover:bg-[#313337] text-[#e6e8ec] font-semibold'
+                ? 'bg-[var(--cae-accent-bg)] text-white font-semibold'
+                : 'hover:bg-[var(--cae-row-hover)] text-[var(--cae-text-bright)] font-semibold'
             }`}
           >
             <FolderOpen size={12} strokeWidth={1.6} className="shrink-0" />
             <span className="truncate">Mesh &amp; BCs ({spec.partName})</span>
           </button>
 
-          <div className="pl-2.5 mt-0.5 space-y-0.5 border-l border-[#34373d] ml-2">
+          <div className="pl-2.5 mt-0.5 space-y-0.5 border-l border-[var(--cae-border-subtle)] ml-2">
             <button
               type="button"
               onClick={() => {
@@ -267,16 +260,16 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
               }}
               className={`w-full text-left flex items-center justify-between py-0.5 px-1.5 ${
                 selectedTreeItem === 'set-core' || cutaway
-                  ? 'bg-[#313337] text-[#e6e8ec]'
-                  : 'hover:bg-[#313337] text-[#c8ccd2]'
+                  ? 'bg-[var(--cae-row-hover)] text-[var(--cae-text-bright)]'
+                  : 'hover:bg-[var(--cae-row-hover)] text-[var(--cae-text-body)]'
               }`}
               title="Click to toggle 90 deg Core Cutaway Slice"
             >
               <span className="flex items-center gap-1.5 truncate">
-                <Layers size={11.5} strokeWidth={1.6} className="text-[#92969f] shrink-0" />
+                <Layers size={11.5} strokeWidth={1.6} className="text-[var(--cae-text-muted)] shrink-0" />
                 <span className="truncate">Set: SET_HEX8_CORE</span>
               </span>
-              <span className="text-[9px] tabular-nums text-[#92969f]">
+              <span className="text-[9px] tabular-nums text-[var(--cae-text-muted)]">
                 {cutaway ? 'SLICE' : 'FULL'}
               </span>
             </button>
@@ -286,7 +279,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
               onClick={() => onSelectTreeItem('surf-quench')}
               className={rowCls(selectedTreeItem === 'surf-quench')}
             >
-              <Waves size={11.5} strokeWidth={1.6} className="text-[#92969f] shrink-0" />
+              <Waves size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
               <span className="truncate">Surface: SURF_QUENCH_EXT</span>
             </button>
 
@@ -295,7 +288,7 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
               onClick={() => onSelectTreeItem('bc-fixity')}
               className={rowCls(selectedTreeItem === 'bc-fixity')}
             >
-              <Anchor size={11.5} strokeWidth={1.6} className="text-[#92969f] shrink-0" />
+              <Anchor size={11.5} strokeWidth={1.6} className="opacity-75 shrink-0" />
               <span className="truncate">BC: BC_BASE_FIXITY (UY=0)</span>
             </button>
           </div>
@@ -306,8 +299,8 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
           <div
             className={`flex items-center justify-between py-1 px-1.5 ${
               selectedTreeItem === 'step'
-                ? 'bg-[#38557a] text-white'
-                : 'hover:bg-[#313337] text-[#e6e8ec]'
+                ? 'bg-[var(--cae-accent-bg)] text-white'
+                : 'hover:bg-[var(--cae-row-hover)] text-[var(--cae-text-bright)]'
             }`}
           >
             <button
@@ -327,13 +320,13 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
               type="button"
               onClick={onTogglePlay}
               title={isPlaying ? 'Pause Transient Quench' : 'Play Transient Quench'}
-              className="px-1 text-[#d8dbe0] hover:text-white"
+              className="px-1 hover:opacity-80"
             >
               {isPlaying ? <Pause size={11} strokeWidth={1.8} /> : <Play size={11} strokeWidth={1.8} />}
             </button>
           </div>
 
-          <div className="pl-2.5 mt-0.5 space-y-0.5 tabular-nums text-[10px] text-[#92969f] border-l border-[#34373d] ml-2">
+          <div className="pl-2.5 mt-0.5 space-y-0.5 tabular-nums text-[10px] text-[var(--cae-text-muted)] border-l border-[var(--cae-border-subtle)] ml-2">
             {SIMULATION_FRAMES.map((frame) => {
               const active = frame.index === activeFrameIndex;
               return (
@@ -341,8 +334,10 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
                   key={frame.index}
                   type="button"
                   onClick={() => onSelectFrame(frame.index)}
-                  className={`w-full text-left flex items-center gap-1.5 py-0.5 px-1.5 hover:bg-[#313337] ${
-                    active ? 'text-[#e6e8ec] font-semibold bg-[#2d3035]' : 'text-[#92969f]'
+                  className={`w-full text-left flex items-center gap-1.5 py-0.5 px-1.5 hover:bg-[var(--cae-row-hover)] ${
+                    active
+                      ? 'text-[var(--cae-text-bright)] font-semibold bg-[var(--cae-frame-active)]'
+                      : 'text-[var(--cae-text-muted)]'
                   }`}
                 >
                   <span className="w-2.5 text-center">{active ? '>' : '-'}</span>
@@ -352,45 +347,11 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
             })}
           </div>
         </div>
-
-        {/* 4. FIELD OUTPUTS & PROBES */}
-        <div>
-          <div className="pt-0.5 text-[10px] font-semibold text-[#92969f] px-1.5 flex items-center gap-1.5">
-            <Crosshair size={11} strokeWidth={1.6} />
-            <span>Field Outputs (Post)</span>
-          </div>
-          <div className="pl-2.5 mt-0.5 space-y-0.5 border-l border-[#34373d] ml-2">
-            {(
-              [
-                { id: 'NT11', title: 'NT11 - Temperature' },
-                { id: 'MISES', title: 'MISES - Von Mises' },
-                { id: 'UMAG', title: 'UMAG - Displacement' },
-                { id: 'SDV1', title: 'SDV1 - JMAK Fraction' },
-              ] as { id: FieldId; title: string }[]
-            ).map((f) => {
-              const active = activeField === f.id;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectField(f.id);
-                    onSelectTreeItem(`field-${f.id}` as TreeSelectionId);
-                  }}
-                  className={rowCls(active && selectedTreeItem === `field-${f.id}`)}
-                >
-                  <Palette size={11.5} strokeWidth={1.6} className="shrink-0 opacity-85" />
-                  <span className={active ? 'font-semibold' : ''}>{f.title}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </div>
 
       {/* Bottom Summary Inspector */}
-      <div className="h-40 border-t border-[#18191b] bg-[#202225] flex flex-col p-2 shrink-0">
-        <div className="text-[10px] font-semibold text-[#b8bcc4] pb-1 border-b border-[#34373d] mb-1.5 flex justify-between">
+      <div className="h-40 border-t border-[var(--cae-border-seam)] bg-[var(--cae-card-bg)] flex flex-col p-2 shrink-0">
+        <div className="text-[10px] font-semibold text-[var(--cae-text-soft)] pb-1 border-b border-[var(--cae-border-subtle)] mb-1.5 flex justify-between">
           <span>
             {selectedTreeItem.startsWith('inputs') || selectedTreeItem === 'materials'
               ? 'Material & Deck Summary'
@@ -398,26 +359,26 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
               ? 'Surface Film Condition'
               : selectedTreeItem === 'bc-fixity'
               ? 'Boundary Fixity'
-              : 'Field Parameters'}
+              : 'Mesh & Geometry Summary'}
           </span>
-          <span className="text-[#8a8e97] font-normal">MM_TON_S_C</span>
+          <span className="text-[var(--cae-text-faint)] font-normal">MM_TON_S_C</span>
         </div>
 
         {selectedTreeItem.startsWith('inputs') || selectedTreeItem === 'materials' ? (
-          <div className="grid grid-cols-2 gap-y-0.5 tabular-nums text-[10px] text-[#d8dbe0]">
-            <span className="text-[#8e939c]">Alloy / Model:</span>
+          <div className="grid grid-cols-2 gap-y-0.5 tabular-nums text-[10px] text-[var(--cae-text-main)]">
+            <span className="text-[var(--cae-text-dim)]">Alloy / Model:</span>
             <span className="font-semibold truncate">
               {scalarMaterial.preset} ({constitutiveMode})
             </span>
-            <span className="text-[#8e939c]">T Reference:</span>
+            <span className="text-[var(--cae-text-dim)]">T Reference:</span>
             <span>{scalarMaterial.tref.toFixed(1)} degC</span>
-            <span className="text-[#8e939c]">E Modulus:</span>
+            <span className="text-[var(--cae-text-dim)]">E Modulus:</span>
             <span>{scalarMaterial.E.toFixed(0)} MPa</span>
-            <span className="text-[#8e939c]">Density:</span>
+            <span className="text-[var(--cae-text-dim)]">Density:</span>
             <span>{scalarMaterial.density.toExponential(1)} t/mm3</span>
-            <span className="text-[#8e939c]">Beta:</span>
+            <span className="text-[var(--cae-text-dim)]">Beta:</span>
             <span>{scalarMaterial.beta.toFixed(4)} /X</span>
-            <span className="text-[#8e939c]">Visco Creep:</span>
+            <span className="text-[var(--cae-text-dim)]">Visco Creep:</span>
             <span>
               {constitutiveMode !== 'linear' && creepState.enabled
                 ? `ON (n=${creepState.c3})`
@@ -425,45 +386,45 @@ export const ModelTreeSidebar: React.FC<ModelTreeSidebarProps> = ({
             </span>
           </div>
         ) : selectedTreeItem === 'surf-quench' ? (
-          <div className="grid grid-cols-2 gap-y-0.5 tabular-nums text-[10px] text-[#d8dbe0]">
-            <span className="text-[#8e939c]">Surface Set:</span>
+          <div className="grid grid-cols-2 gap-y-0.5 tabular-nums text-[10px] text-[var(--cae-text-main)]">
+            <span className="text-[var(--cae-text-dim)]">Surface Set:</span>
             <span className="font-semibold truncate">SURF_QUENCH_EXT</span>
-            <span className="text-[#8e939c]">Condition:</span>
+            <span className="text-[var(--cae-text-dim)]">Condition:</span>
             <span>*FILM Convective</span>
-            <span className="text-[#8e939c]">HTC Coeff:</span>
+            <span className="text-[var(--cae-text-dim)]">HTC Coeff:</span>
             <span>{matProps.htcCoeffWm2K.toLocaleString()} W/m2.K</span>
-            <span className="text-[#8e939c]">Sink Temp:</span>
+            <span className="text-[var(--cae-text-dim)]">Sink Temp:</span>
             <span>+25.0 degC</span>
-            <span className="text-[#8e939c]">Wetted Area:</span>
+            <span className="text-[var(--cae-text-dim)]">Wetted Area:</span>
             <span>{matProps.wettedAreaMm2.toLocaleString()} mm2</span>
-            <span className="text-[#8e939c]">Faces:</span>
+            <span className="text-[var(--cae-text-dim)]">Faces:</span>
             <span>{matProps.quadFaces.toLocaleString()} Quad4</span>
           </div>
         ) : selectedTreeItem === 'bc-fixity' ? (
-          <div className="grid grid-cols-2 gap-y-0.5 tabular-nums text-[10px] text-[#d8dbe0]">
-            <span className="text-[#8e939c]">BC Name:</span>
+          <div className="grid grid-cols-2 gap-y-0.5 tabular-nums text-[10px] text-[var(--cae-text-main)]">
+            <span className="text-[var(--cae-text-dim)]">BC Name:</span>
             <span className="font-semibold truncate">BC_BASE_FIXITY</span>
-            <span className="text-[#8e939c]">Type:</span>
+            <span className="text-[var(--cae-text-dim)]">Type:</span>
             <span>*BOUNDARY Disp</span>
-            <span className="text-[#8e939c]">DOF UY:</span>
+            <span className="text-[var(--cae-text-dim)]">DOF UY:</span>
             <span>0.000 mm (Fixed)</span>
-            <span className="text-[#8e939c]">Node Set:</span>
+            <span className="text-[var(--cae-text-dim)]">Node Set:</span>
             <span>NSET_BASE_Z0</span>
-            <span className="text-[#8e939c]">Constrained:</span>
+            <span className="text-[var(--cae-text-dim)]">Constrained:</span>
             <span>{matProps.constrainedNodes.toLocaleString()} Nodes</span>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-y-0.5 tabular-nums text-[10px] text-[#d8dbe0]">
-            <span className="text-[#8e939c]">Variable:</span>
-            <span className="font-semibold">{fieldMeta.shortName}</span>
-            <span className="text-[#8e939c]">Unit:</span>
-            <span>{fieldMeta.unitLabel}</span>
-            <span className="text-[#8e939c]">Domain Min:</span>
-            <span>{formatSci(fieldMeta.min)}</span>
-            <span className="text-[#8e939c]">Domain Max:</span>
-            <span>{formatSci(fieldMeta.max)}</span>
-            <span className="text-[#8e939c]">Interpolation:</span>
-            <span>{fieldMeta.interpolation}</span>
+          <div className="grid grid-cols-2 gap-y-0.5 tabular-nums text-[10px] text-[var(--cae-text-main)]">
+            <span className="text-[var(--cae-text-dim)]">Part Name:</span>
+            <span className="font-semibold truncate">{spec.partName}</span>
+            <span className="text-[var(--cae-text-dim)]">Element Type:</span>
+            <span>Hex8 (C3D8R)</span>
+            <span className="text-[var(--cae-text-dim)]">Elements:</span>
+            <span>{spec.elementsCount.toLocaleString()}</span>
+            <span className="text-[var(--cae-text-dim)]">Nodes:</span>
+            <span>{spec.nodesCount.toLocaleString()}</span>
+            <span className="text-[var(--cae-text-dim)]">Min Jacobian:</span>
+            <span>{spec.minJacobian.toFixed(3)}</span>
           </div>
         )}
       </div>

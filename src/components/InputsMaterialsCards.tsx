@@ -55,19 +55,19 @@ const SectionBox: React.FC<{
 }> = ({ id, title, rightLabel, highlighted, children }) => (
   <div
     id={id}
-    className={`bg-[#202225] border ${
-      highlighted ? 'border-[#5c7ea8]' : 'border-[#3a3d44]'
+    className={`bg-[var(--cae-card-bg)] border ${
+      highlighted ? 'border-[var(--cae-accent-focus)]' : 'border-[var(--cae-border-card)]'
     }`}
   >
-    <div className="h-6 bg-[#2b2d30] border-b border-[#34373d] px-2 flex items-center justify-between text-[11px] font-semibold text-[#d8dbe0]">
+    <div className="h-6 bg-[var(--cae-card-hdr)] border-b border-[var(--cae-border-subtle)] px-2 flex items-center justify-between text-[11px] font-semibold text-[var(--cae-text-main)]">
       <span>{title}</span>
       {rightLabel && (
-        <span className="text-[9.5px] font-normal tabular-nums text-[#8e939c]">
+        <span className="text-[9.5px] font-normal tabular-nums text-[var(--cae-text-dim)]">
           {rightLabel}
         </span>
       )}
     </div>
-    <div className="p-2.5 text-[10.5px] text-[#c8ccd2]">{children}</div>
+    <div className="p-2.5 text-[10.5px] text-[var(--cae-text-body)]">{children}</div>
   </div>
 );
 
@@ -132,18 +132,18 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
   const btnCls = (active: boolean) =>
     `px-2 py-1 text-[10px] tabular-nums border text-center ${
       active
-        ? 'bg-[#38557a] border-[#52739e] text-white font-semibold'
-        : 'bg-[#2b2d30] border-[#3e4147] text-[#c8ccd2] hover:bg-[#34373d] hover:text-white'
+        ? 'bg-[var(--cae-accent-bg)] border-[var(--cae-accent-border)] text-white font-semibold'
+        : 'bg-[var(--cae-btn-bg)] border-[var(--cae-border-ctrl)] text-[var(--cae-text-body)] hover:bg-[var(--cae-btn-hover)] hover:text-[var(--cae-text-bright)]'
     }`;
 
   const inputCls =
-    'w-full bg-[#181a1d] border border-[#3e4147] focus:border-[#5c7ea8] text-[#e6e8ec] px-2 py-0.5 text-[10.5px] tabular-nums outline-none';
+    'w-full bg-[var(--cae-input-bg)] border border-[var(--cae-border-ctrl)] focus:border-[var(--cae-accent-focus)] text-[var(--cae-text-bright)] px-2 py-0.5 text-[10.5px] tabular-nums outline-none';
 
   const disabledInputCls =
-    'w-full bg-[#24262a] border border-[#32353b] text-[#7a7e88] px-2 py-0.5 text-[10.5px] tabular-nums outline-none cursor-not-allowed';
+    'w-full bg-[var(--cae-input-dis-bg)] border border-[var(--cae-border-dis)] text-[var(--cae-text-dis)] px-2 py-0.5 text-[10.5px] tabular-nums outline-none cursor-not-allowed';
 
   const browseBtnCls =
-    'px-2.5 py-0.5 bg-[#2b2d30] border border-[#3e4147] text-[10px] text-[#d8dbe0] hover:bg-[#34373d] hover:text-white shrink-0';
+    'px-2.5 py-0.5 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] text-[10px] text-[var(--cae-text-main)] hover:bg-[var(--cae-btn-hover)] hover:text-[var(--cae-text-bright)] shrink-0';
 
   const triggerPathPick = (field: keyof PipelinePathsState, accept: string) => {
     pathPickerFieldRef.current = field;
@@ -222,42 +222,42 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
       .join(' ');
 
     return (
-      <div className="bg-[#181a1d] border border-[#34373d] p-1.5 mb-2">
-        <div className="flex items-center justify-between text-[9px] text-[#92969f] mb-1">
+      <div className="bg-[var(--cae-input-bg)] border border-[var(--cae-border-subtle)] p-1.5 mb-2">
+        <div className="flex items-center justify-between text-[9px] text-[var(--cae-text-muted)] mb-1">
           <span>Property Curves vs Temp (degC)</span>
           <span className="flex items-center gap-2">
-            <span className="text-[#7aa0c4]">-- E (MPa)</span>
-            <span className="text-[#c4ab74]">-- Yield (MPa)</span>
+            <span className="text-[var(--cae-curve-e)]">-- E (MPa)</span>
+            <span className="text-[var(--cae-curve-y)]">-- Yield (MPa)</span>
           </span>
         </div>
         <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-[78px] block">
-          <line x1={padL} y1={padT} x2={padL} y2={padT + plotH} stroke="#3e4147" strokeWidth="1" />
+          <line x1={padL} y1={padT} x2={padL} y2={padT + plotH} stroke="var(--cae-svg-axis-line)" strokeWidth="1" />
           <line
             x1={padL}
             y1={padT + plotH}
             x2={padL + plotW}
             y2={padT + plotH}
-            stroke="#3e4147"
+            stroke="var(--cae-svg-axis-line)"
             strokeWidth="1"
           />
-          <polyline fill="none" stroke="#6e8ead" strokeWidth="1.5" points={ePoints} />
+          <polyline fill="none" stroke="var(--cae-curve-e)" strokeWidth="1.5" points={ePoints} />
           <polyline
             fill="none"
-            stroke="#b59a5c"
+            stroke="var(--cae-curve-y)"
             strokeWidth="1.4"
             strokeDasharray="3 2"
             points={yPoints}
           />
-          <text x={2} y={padT + 7} fill="#8aa7c4" fontSize="8">
+          <text x={2} y={padT + 7} fill="var(--cae-curve-e)" fontSize="8">
             {(maxE / 1000).toFixed(0)}k
           </text>
-          <text x={w - 24} y={padT + 7} fill="#c4ab74" fontSize="8">
+          <text x={w - 24} y={padT + 7} fill="var(--cae-curve-y)" fontSize="8">
             {maxY.toFixed(0)}
           </text>
-          <text x={padL} y={h - 3} fill="#92969f" fontSize="7.5">
+          <text x={padL} y={h - 3} fill="var(--cae-text-muted)" fontSize="7.5">
             {minT}C
           </text>
-          <text x={padL + plotW - 22} y={h - 3} fill="#92969f" fontSize="7.5">
+          <text x={padL + plotW - 22} y={h - 3} fill="var(--cae-text-muted)" fontSize="7.5">
             {maxT}C
           </text>
         </svg>
@@ -308,7 +308,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
       >
         <div className="space-y-2">
           <div>
-            <div className="text-[10px] font-semibold text-[#c8ccd2] mb-0.5">
+            <div className="text-[10px] font-semibold text-[var(--cae-text-body)] mb-0.5">
               Thermal FRD file
             </div>
             <div className="flex gap-1.5">
@@ -329,7 +329,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
           </div>
 
           <div>
-            <div className="text-[10px] font-semibold text-[#c8ccd2] mb-0.5">
+            <div className="text-[10px] font-semibold text-[var(--cae-text-body)] mb-0.5">
               CalculiX executable
             </div>
             <div className="flex gap-1.5">
@@ -350,7 +350,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
           </div>
 
           <div>
-            <div className="text-[10px] font-semibold text-[#c8ccd2] mb-0.5">
+            <div className="text-[10px] font-semibold text-[var(--cae-text-body)] mb-0.5">
               CalculiX Input Deck (.inp)
             </div>
             <div className="flex gap-1.5">
@@ -371,7 +371,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
           </div>
 
           <div>
-            <div className="text-[10px] font-semibold text-[#c8ccd2] mb-0.5">
+            <div className="text-[10px] font-semibold text-[var(--cae-text-body)] mb-0.5">
               Output directory
             </div>
             <div className="flex gap-1.5">
@@ -395,21 +395,21 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
             <button
               type="button"
               onClick={onSavePresetJson}
-              className="py-1 bg-[#2b2d30] border border-[#3e4147] text-[10px] text-[#e6e8ec] hover:bg-[#34373d] hover:text-white"
+              className="py-1 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] text-[10px] text-[var(--cae-text-bright)] hover:bg-[var(--cae-btn-hover)]"
             >
               Save Preset
             </button>
             <button
               type="button"
               onClick={() => presetFileInputRef.current?.click()}
-              className="py-1 bg-[#2b2d30] border border-[#3e4147] text-[10px] text-[#e6e8ec] hover:bg-[#34373d] hover:text-white"
+              className="py-1 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] text-[10px] text-[var(--cae-text-bright)] hover:bg-[var(--cae-btn-hover)]"
             >
               Load Preset
             </button>
             <button
               type="button"
               onClick={onUpdateInp}
-              className="py-1 bg-[#38557a] border border-[#52739e] text-[10px] text-white font-semibold hover:bg-[#42638f]"
+              className="py-1 bg-[var(--cae-accent-bg)] border border-[var(--cae-accent-border)] text-[10px] text-white font-semibold hover:bg-[var(--cae-accent-hover)]"
             >
               Update .inp
             </button>
@@ -418,7 +418,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
           <button
             type="button"
             onClick={() => setShowInpPreview((v) => !v)}
-            className="w-full py-0.5 text-[9.5px] text-[#92969f] hover:text-[#e6e8ec] text-left"
+            className="w-full py-0.5 text-[9.5px] text-[var(--cae-text-muted)] hover:text-[var(--cae-text-bright)] text-left"
           >
             {showInpPreview
               ? '[-] Hide Generated CalculiX .inp Deck'
@@ -426,7 +426,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
           </button>
 
           {showInpPreview && (
-            <pre className="p-2 bg-[#16181b] border border-[#34373d] text-[9.5px] text-[#c8ccd2] overflow-x-auto max-h-44 cae-scroll whitespace-pre tabular-nums">
+            <pre className="p-2 bg-[var(--cae-input-bg)] border border-[var(--cae-border-subtle)] text-[9.5px] text-[var(--cae-text-body)] overflow-x-auto max-h-44 cae-scroll whitespace-pre tabular-nums">
               {inpSnippet}
             </pre>
           )}
@@ -449,8 +449,8 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
         }
       >
         {/* Constitutive Material Model sub-box */}
-        <div className="bg-[#1b1d20] border border-[#34373d] p-2 mb-2.5">
-          <div className="text-[10px] font-semibold text-[#d8dbe0] mb-1.5">
+        <div className="bg-[var(--cae-card-alt-bg)] border border-[var(--cae-border-subtle)] p-2 mb-2.5">
+          <div className="text-[10px] font-semibold text-[var(--cae-text-main)] mb-1.5">
             Constitutive Material Model
           </div>
           <div className="grid grid-cols-3 gap-1 mb-1.5">
@@ -478,7 +478,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
           </div>
 
           <div className="flex items-center justify-between gap-2 mb-1.5">
-            <label className="flex items-center gap-1.5 text-[10px] text-[#d8dbe0] cursor-pointer">
+            <label className="flex items-center gap-1.5 text-[10px] text-[var(--cae-text-main)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={constitutiveMode !== 'linear' && creep.enabled}
@@ -486,7 +486,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                 onChange={(e) => onChangeCreep({ ...creep, enabled: e.target.checked })}
                 className="accent-[#6380a6] h-3 w-3 rounded-none"
               />
-              <span className={constitutiveMode === 'linear' ? 'text-[#6c7078]' : ''}>
+              <span className={constitutiveMode === 'linear' ? 'text-[var(--cae-text-dis)]' : ''}>
                 Implicit Creep (Garofalo TB,CREEP,,8 -&gt; *VISCO)
               </span>
             </label>
@@ -494,7 +494,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
               aria-label="Hardening Law"
               value={hardeningLaw}
               onChange={(e) => onChangeHardeningLaw(e.target.value as HardeningLaw)}
-              className="bg-[#181a1d] border border-[#3e4147] text-[#d8dbe0] px-1 py-0.5 text-[9.5px] outline-none"
+              className="bg-[var(--cae-input-bg)] border border-[var(--cae-border-ctrl)] text-[var(--cae-text-main)] px-1 py-0.5 text-[9.5px] outline-none"
             >
               <option value="ISOTROPIC">ISOTROPIC</option>
               <option value="KINEMATIC">KINEMATIC</option>
@@ -508,8 +508,8 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
               onClick={() => setTablesExpanded((v) => !v)}
               className={`w-full py-1 px-2 border flex items-center justify-center gap-1.5 text-[10px] mb-1.5 ${
                 tablesExpanded
-                  ? 'bg-[#38557a] border-[#52739e] text-white font-semibold'
-                  : 'bg-[#2b2d30] border-[#3e4147] text-[#d8dbe0] hover:bg-[#34373d]'
+                  ? 'bg-[var(--cae-accent-bg)] border-[var(--cae-accent-border)] text-white font-semibold'
+                  : 'bg-[var(--cae-btn-bg)] border-[var(--cae-border-ctrl)] text-[var(--cae-text-main)] hover:bg-[var(--cae-btn-hover)]'
               }`}
             >
               <SlidersHorizontal size={12} strokeWidth={1.6} />
@@ -521,7 +521,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
             </button>
           )}
 
-          <div className="text-[9.5px] text-[#8da8c7] tabular-nums leading-tight">
+          <div className="text-[9.5px] text-[var(--cae-accent-text)] tabular-nums leading-tight">
             Active:{' '}
             {constitutiveMode === 'linear'
               ? 'Linear Elastic'
@@ -537,15 +537,15 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
 
           {/* Inline Expandable Curve Plot + Editable Temp Table + Garofalo Creep */}
           {constitutiveMode !== 'linear' && tablesExpanded && (
-            <div className="mt-2 pt-2 border-t border-[#34373d] space-y-2">
+            <div className="mt-2 pt-2 border-t border-[var(--cae-border-subtle)] space-y-2">
               {curveSvg}
 
               {constitutiveMode === 'bilinear' ? (
                 <>
-                  <div className="overflow-x-auto cae-scroll border border-[#34373d] bg-[#181a1d]">
+                  <div className="overflow-x-auto cae-scroll border border-[var(--cae-border-subtle)] bg-[var(--cae-input-bg)]">
                     <table className="w-full text-[9.5px] tabular-nums border-collapse">
                       <thead>
-                        <tr className="bg-[#2b2d30] text-[#b8bcc4] border-b border-[#34373d]">
+                        <tr className="bg-[var(--cae-card-hdr)] text-[var(--cae-text-soft)] border-b border-[var(--cae-border-subtle)]">
                           <th className="py-1 px-1 text-right font-semibold">T(C)</th>
                           <th className="py-1 px-1 text-right font-semibold">E(MPa)</th>
                           <th className="py-1 px-1 text-right font-semibold">nu</th>
@@ -567,7 +567,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                           return (
                             <tr
                               key={idx}
-                              className="border-b border-[#26282c] last:border-b-0 hover:bg-[#23262b]"
+                              className="border-b border-[var(--cae-border-row-alt)] last:border-b-0 hover:bg-[var(--cae-row-hover)]"
                             >
                               <td className="p-0.5">
                                 <input
@@ -576,7 +576,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                                   onChange={(e) =>
                                     updateRow({ tempC: parseFloat(e.target.value) || 0 })
                                   }
-                                  className="w-9 bg-transparent text-right text-[#e6e8ec] outline-none"
+                                  className="w-9 bg-transparent text-right text-[var(--cae-text-bright)] outline-none"
                                 />
                               </td>
                               <td className="p-0.5">
@@ -586,7 +586,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                                   onChange={(e) =>
                                     updateRow({ E: parseFloat(e.target.value) || 0 })
                                   }
-                                  className="w-12 bg-transparent text-right text-[#e6e8ec] outline-none"
+                                  className="w-12 bg-transparent text-right text-[var(--cae-text-bright)] outline-none"
                                 />
                               </td>
                               <td className="p-0.5">
@@ -597,7 +597,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                                   onChange={(e) =>
                                     updateRow({ poisson: parseFloat(e.target.value) || 0 })
                                   }
-                                  className="w-8 bg-transparent text-right text-[#c8ccd2] outline-none"
+                                  className="w-8 bg-transparent text-right text-[var(--cae-text-body)] outline-none"
                                 />
                               </td>
                               <td className="p-0.5">
@@ -609,7 +609,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                                       yieldStress: parseFloat(e.target.value) || 0,
                                     })
                                   }
-                                  className="w-9 bg-transparent text-right text-[#e6e8ec] outline-none"
+                                  className="w-9 bg-transparent text-right text-[var(--cae-text-bright)] outline-none"
                                 />
                               </td>
                               <td className="p-0.5">
@@ -621,10 +621,10 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                                       tangentMod: parseFloat(e.target.value) || 0,
                                     })
                                   }
-                                  className="w-9 bg-transparent text-right text-[#c8ccd2] outline-none"
+                                  className="w-9 bg-transparent text-right text-[var(--cae-text-body)] outline-none"
                                 />
                               </td>
-                              <td className="p-0.5 text-right text-[#92969f] pr-1">
+                              <td className="p-0.5 text-right text-[var(--cae-text-muted)] pr-1">
                                 {H.toFixed(0)}
                               </td>
                             </tr>
@@ -650,7 +650,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                           },
                         ]);
                       }}
-                      className="flex-1 py-0.5 bg-[#2b2d30] border border-[#3e4147] text-[9.5px] hover:bg-[#34373d]"
+                      className="flex-1 py-0.5 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] text-[9.5px] hover:bg-[var(--cae-btn-hover)]"
                     >
                       + Add Row
                     </button>
@@ -658,24 +658,24 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                       type="button"
                       disabled={bilinearRows.length <= 2}
                       onClick={() => onChangeBilinearRows(bilinearRows.slice(0, -1))}
-                      className="flex-1 py-0.5 bg-[#2b2d30] border border-[#3e4147] text-[9.5px] hover:bg-[#34373d] disabled:opacity-40"
+                      className="flex-1 py-0.5 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] text-[9.5px] hover:bg-[var(--cae-btn-hover)] disabled:opacity-40"
                     >
                       - Remove Last
                     </button>
                     <button
                       type="button"
                       onClick={() => onChangeBilinearRows(DEFAULT_BILINEAR_ROWS)}
-                      className="flex-1 py-0.5 bg-[#2b2d30] border border-[#3e4147] text-[9.5px] hover:bg-[#34373d]"
+                      className="flex-1 py-0.5 bg-[var(--cae-btn-bg)] border border-[var(--cae-border-ctrl)] text-[9.5px] hover:bg-[var(--cae-btn-hover)]"
                     >
                       Reset AA6082
                     </button>
                   </div>
                 </>
               ) : (
-                <div className="max-h-40 overflow-y-auto cae-scroll border border-[#34373d] bg-[#181a1d]">
+                <div className="max-h-40 overflow-y-auto cae-scroll border border-[var(--cae-border-subtle)] bg-[var(--cae-input-bg)]">
                   <table className="w-full text-[9.5px] tabular-nums border-collapse">
-                    <thead className="sticky top-0 bg-[#2b2d30]">
-                      <tr className="text-[#b8bcc4] border-b border-[#34373d]">
+                    <thead className="sticky top-0 bg-[var(--cae-card-hdr)]">
+                      <tr className="text-[var(--cae-text-soft)] border-b border-[var(--cae-border-subtle)]">
                         <th className="py-1 px-1 text-right font-semibold">T(C)</th>
                         <th className="py-1 px-1 text-right font-semibold">E</th>
                         <th className="py-1 px-1 text-right font-semibold">Sy(0)</th>
@@ -696,9 +696,9 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                         return (
                           <tr
                             key={row.tempC + '-' + idx}
-                            className="border-b border-[#26282c] last:border-b-0 hover:bg-[#23262b]"
+                            className="border-b border-[var(--cae-border-row-alt)] last:border-b-0 hover:bg-[var(--cae-row-hover)]"
                           >
-                            <td className="p-0.5 text-right text-[#a4a8b0] pr-1">
+                            <td className="p-0.5 text-right text-[var(--cae-text-sub)] pr-1">
                               {row.tempC}
                             </td>
                             <td className="p-0.5">
@@ -708,7 +708,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                                 onChange={(e) =>
                                   updateMulti({ E: parseFloat(e.target.value) || 0 })
                                 }
-                                className="w-11 bg-transparent text-right text-[#e6e8ec] outline-none"
+                                className="w-11 bg-transparent text-right text-[var(--cae-text-bright)] outline-none"
                               />
                             </td>
                             <td className="p-0.5">
@@ -718,7 +718,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                                 onChange={(e) =>
                                   updateMulti({ yield0: parseFloat(e.target.value) || 0 })
                                 }
-                                className="w-9 bg-transparent text-right text-[#e6e8ec] outline-none"
+                                className="w-9 bg-transparent text-right text-[var(--cae-text-bright)] outline-none"
                               />
                             </td>
                             <td className="p-0.5">
@@ -730,7 +730,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                                     stress02: parseFloat(e.target.value) || 0,
                                   })
                                 }
-                                className="w-9 bg-transparent text-right text-[#c8ccd2] outline-none"
+                                className="w-9 bg-transparent text-right text-[var(--cae-text-body)] outline-none"
                               />
                             </td>
                             <td className="p-0.5">
@@ -742,7 +742,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                                     stress05: parseFloat(e.target.value) || 0,
                                   })
                                 }
-                                className="w-9 bg-transparent text-right text-[#c8ccd2] outline-none"
+                                className="w-9 bg-transparent text-right text-[var(--cae-text-body)] outline-none"
                               />
                             </td>
                             <td className="p-0.5">
@@ -754,7 +754,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                                     stress10: parseFloat(e.target.value) || 0,
                                   })
                                 }
-                                className="w-9 bg-transparent text-right text-[#c8ccd2] outline-none"
+                                className="w-9 bg-transparent text-right text-[var(--cae-text-body)] outline-none"
                               />
                             </td>
                           </tr>
@@ -766,16 +766,16 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
               )}
 
               {/* Garofalo Creep Parameters */}
-              <div className="bg-[#202225] border border-[#34373d] p-1.5">
-                <div className="text-[9.5px] font-semibold text-[#d8dbe0] mb-1 flex justify-between">
+              <div className="bg-[var(--cae-card-bg)] border border-[var(--cae-border-subtle)] p-1.5">
+                <div className="text-[9.5px] font-semibold text-[var(--cae-text-main)] mb-1 flex justify-between">
                   <span>Garofalo Creep Constants</span>
-                  <span className="text-[#8e939c] font-normal">
+                  <span className="text-[var(--cae-text-dim)] font-normal">
                     {creep.enabled ? '*VISCO Active' : 'Disabled'}
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
                   <div>
-                    <div className="text-[9px] text-[#8e939c]">C1 (1/s)</div>
+                    <div className="text-[9px] text-[var(--cae-text-dim)]">C1 (1/s)</div>
                     <input
                       type="text"
                       disabled={!creep.enabled}
@@ -788,7 +788,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                     />
                   </div>
                   <div>
-                    <div className="text-[9px] text-[#8e939c]">C2 (1/MPa)</div>
+                    <div className="text-[9px] text-[var(--cae-text-dim)]">C2 (1/MPa)</div>
                     <input
                       type="number"
                       step="0.005"
@@ -801,7 +801,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                     />
                   </div>
                   <div>
-                    <div className="text-[9px] text-[#8e939c]">C3 (-)</div>
+                    <div className="text-[9px] text-[var(--cae-text-dim)]">C3 (-)</div>
                     <input
                       type="number"
                       step="0.1"
@@ -814,7 +814,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                     />
                   </div>
                   <div>
-                    <div className="text-[9px] text-[#8e939c]">C4 Q/R (K)</div>
+                    <div className="text-[9px] text-[var(--cae-text-dim)]">C4 Q/R (K)</div>
                     <input
                       type="number"
                       step="100"
@@ -827,7 +827,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                     />
                   </div>
                   <div>
-                    <div className="text-[9px] text-[#8e939c]">TOFFSET (K)</div>
+                    <div className="text-[9px] text-[var(--cae-text-dim)]">TOFFSET (K)</div>
                     <input
                       type="number"
                       disabled={!creep.enabled}
@@ -842,7 +842,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                     />
                   </div>
                   <div>
-                    <div className="text-[9px] text-[#8e939c]">CETOL</div>
+                    <div className="text-[9px] text-[var(--cae-text-dim)]">CETOL</div>
                     <input
                       type="text"
                       disabled={!creep.enabled}
@@ -862,14 +862,14 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
 
         {/* Material preset selector + description */}
         <div className="flex items-center gap-2 mb-1">
-          <span className="w-28 shrink-0 text-[10.5px] font-semibold text-[#d8dbe0]">
+          <span className="w-28 shrink-0 text-[10.5px] font-semibold text-[var(--cae-text-main)]">
             Material preset:
           </span>
           <select
             aria-label="Material preset"
             value={scalar.preset}
             onChange={(e) => onSelectPreset(e.target.value as MaterialPresetId)}
-            className="flex-1 bg-[#181a1d] border border-[#3e4147] focus:border-[#5c7ea8] text-[#e6e8ec] px-2 py-0.5 text-[10.5px] outline-none"
+            className="flex-1 bg-[var(--cae-input-bg)] border border-[var(--cae-border-ctrl)] focus:border-[var(--cae-accent-focus)] text-[var(--cae-text-bright)] px-2 py-0.5 text-[10.5px] outline-none"
           >
             <option value="AA6082">AA6082 (Al-Mg-Si Structural)</option>
             <option value="AA6061">AA6061 (Al-Mg-Si-Cu Tooling)</option>
@@ -877,12 +877,12 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
             <option value="Custom">Custom</option>
           </select>
         </div>
-        <div className="text-[9.5px] text-[#8e939c] mb-2.5">{presetSummary}</div>
+        <div className="text-[9.5px] text-[var(--cae-text-dim)] mb-2.5">{presetSummary}</div>
 
-        {/* Horizontal Label | Input | Unit Rows matching user screenshot */}
+        {/* Horizontal Label | Input | Unit Rows */}
         <div className="space-y-1.5">
           <div className="grid grid-cols-[112px_1fr_86px] items-center gap-1.5">
-            <span className="text-[10px] text-[#c8ccd2]">Alpha CTE</span>
+            <span className="text-[10px] text-[var(--cae-text-body)]">Alpha CTE</span>
             <input
               type="text"
               disabled={isTableOverridden}
@@ -895,11 +895,11 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
               }}
               className={isTableOverridden ? disabledInputCls : inputCls}
             />
-            <span className="text-[9.5px] text-[#8e939c]">per degC</span>
+            <span className="text-[9.5px] text-[var(--cae-text-dim)]">per degC</span>
           </div>
 
           <div className="grid grid-cols-[112px_1fr_86px] items-center gap-1.5">
-            <span className="text-[10px] text-[#c8ccd2]">Beta</span>
+            <span className="text-[10px] text-[var(--cae-text-body)]">Beta</span>
             <input
               type="number"
               step="0.0001"
@@ -913,14 +913,14 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
               }
               className={inputCls}
             />
-            <span className="text-[9.5px] text-[#8e939c]">per phase frac</span>
+            <span className="text-[9.5px] text-[var(--cae-text-dim)]">per phase frac</span>
           </div>
 
           <div
             id="row-inputs-tref"
             className="grid grid-cols-[112px_1fr_86px] items-center gap-1.5"
           >
-            <span className="text-[10px] text-[#e6e8ec] font-semibold">T Reference</span>
+            <span className="text-[10px] text-[var(--cae-text-bright)] font-semibold">T Reference</span>
             <input
               type="number"
               step="5"
@@ -931,12 +931,12 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                   tref: parseFloat(e.target.value) || 0,
                 })
               }
-              className="w-full bg-[#181a1d] border border-[#5c7ea8] text-[#e6e8ec] px-2 py-0.5 text-[10.5px] tabular-nums outline-none"
+              className="w-full bg-[var(--cae-input-bg)] border border-[var(--cae-accent-focus)] text-[var(--cae-text-bright)] px-2 py-0.5 text-[10.5px] tabular-nums outline-none"
             />
-            <span className="text-[9.5px] text-[#8e939c]">degC</span>
+            <span className="text-[9.5px] text-[var(--cae-text-dim)]">degC</span>
           </div>
           <div className="grid grid-cols-[112px_1fr] items-center gap-1.5">
-            <span className="text-[9px] text-[#8e939c]">Quick T_ref</span>
+            <span className="text-[9px] text-[var(--cae-text-dim)]">Quick T_ref</span>
             <div className="grid grid-cols-4 gap-1">
               {TREF_QUICK_PRESETS.map((q) => (
                 <button
@@ -952,7 +952,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
           </div>
 
           <div className="grid grid-cols-[112px_1fr_86px] items-center gap-1.5">
-            <span className="text-[10px] text-[#c8ccd2]">E Modulus</span>
+            <span className="text-[10px] text-[var(--cae-text-body)]">E Modulus</span>
             <input
               type="number"
               disabled={isTableOverridden}
@@ -966,11 +966,11 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
               }
               className={isTableOverridden ? disabledInputCls : inputCls}
             />
-            <span className="text-[9.5px] text-[#8e939c]">MPa</span>
+            <span className="text-[9.5px] text-[var(--cae-text-dim)]">MPa</span>
           </div>
 
           <div className="grid grid-cols-[112px_1fr_86px] items-center gap-1.5">
-            <span className="text-[10px] text-[#c8ccd2]">Poisson Ratio</span>
+            <span className="text-[10px] text-[var(--cae-text-body)]">Poisson Ratio</span>
             <input
               type="number"
               step="0.01"
@@ -985,11 +985,11 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
               }
               className={isTableOverridden ? disabledInputCls : inputCls}
             />
-            <span className="text-[9.5px] text-[#8e939c]">dimensionless</span>
+            <span className="text-[9.5px] text-[var(--cae-text-dim)]">dimensionless</span>
           </div>
 
           <div className="grid grid-cols-[112px_1fr_86px] items-center gap-1.5">
-            <span className="text-[10px] text-[#c8ccd2]">Density</span>
+            <span className="text-[10px] text-[var(--cae-text-body)]">Density</span>
             <input
               type="text"
               value={scalar.density.toExponential(1)}
@@ -1001,11 +1001,11 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
               }}
               className={inputCls}
             />
-            <span className="text-[9.5px] text-[#8e939c]">tonne/mm3</span>
+            <span className="text-[9.5px] text-[var(--cae-text-dim)]">tonne/mm3</span>
           </div>
 
           <div className="pt-1 pb-0.5">
-            <label className="flex items-center gap-1.5 text-[10px] text-[#d8dbe0] cursor-pointer">
+            <label className="flex items-center gap-1.5 text-[10px] text-[var(--cae-text-main)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={scalar.plasticEnabled}
@@ -1019,7 +1019,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
           </div>
 
           <div className="grid grid-cols-[112px_1fr_86px] items-center gap-1.5">
-            <span className="text-[10px] text-[#c8ccd2]">Yield Strength</span>
+            <span className="text-[10px] text-[var(--cae-text-body)]">Yield Strength</span>
             <input
               type="number"
               disabled={isTableOverridden || !scalar.plasticEnabled}
@@ -1037,14 +1037,14 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
                   : inputCls
               }
             />
-            <span className="text-[9.5px] text-[#8e939c]">MPa</span>
+            <span className="text-[9.5px] text-[var(--cae-text-dim)]">MPa</span>
           </div>
 
           <div
             id="row-inputs-thermal"
             className="grid grid-cols-[112px_1fr_86px] items-center gap-1.5"
           >
-            <span className="text-[10px] text-[#c8ccd2]">Thermal Conductivity</span>
+            <span className="text-[10px] text-[var(--cae-text-body)]">Thermal Conductivity</span>
             <input
               type="number"
               disabled={analysis.couplingMode === 'ONE_WAY'}
@@ -1058,11 +1058,11 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
               }
               className={analysis.couplingMode === 'ONE_WAY' ? disabledInputCls : inputCls}
             />
-            <span className="text-[9.5px] text-[#8e939c]">N/(s.K)</span>
+            <span className="text-[9.5px] text-[var(--cae-text-dim)]">N/(s.K)</span>
           </div>
 
           <div className="grid grid-cols-[112px_1fr_86px] items-center gap-1.5">
-            <span className="text-[10px] text-[#c8ccd2]">Specific Heat</span>
+            <span className="text-[10px] text-[var(--cae-text-body)]">Specific Heat</span>
             <input
               type="text"
               disabled={analysis.couplingMode === 'ONE_WAY'}
@@ -1075,7 +1075,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
               }}
               className={analysis.couplingMode === 'ONE_WAY' ? disabledInputCls : inputCls}
             />
-            <span className="text-[9.5px] text-[#8e939c]">N.mm/(tonne.K)</span>
+            <span className="text-[9.5px] text-[var(--cae-text-dim)]">N.mm/(tonne.K)</span>
           </div>
         </div>
       </SectionBox>
@@ -1087,7 +1087,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
         rightLabel={jmak.useTtt ? 'TTT Model' : 'Arrhenius'}
         highlighted={selectedTreeItem === 'inputs-jmak'}
       >
-        <label className="flex items-center gap-1.5 mb-2 text-[10px] text-[#d8dbe0] cursor-pointer">
+        <label className="flex items-center gap-1.5 mb-2 text-[10px] text-[var(--cae-text-main)] cursor-pointer">
           <input
             type="checkbox"
             checked={jmak.useTtt}
@@ -1098,7 +1098,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
         </label>
         <div className="grid grid-cols-3 gap-1.5">
           <div>
-            <div className="text-[9px] text-[#8e939c]">k0 (s^-n)</div>
+            <div className="text-[9px] text-[var(--cae-text-dim)]">k0 (s^-n)</div>
             <input
               type="text"
               disabled={jmak.useTtt}
@@ -1111,7 +1111,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
             />
           </div>
           <div>
-            <div className="text-[9px] text-[#8e939c]">Q (J/mol)</div>
+            <div className="text-[9px] text-[var(--cae-text-dim)]">Q (J/mol)</div>
             <input
               type="number"
               disabled={jmak.useTtt}
@@ -1123,7 +1123,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
             />
           </div>
           <div>
-            <div className="text-[9px] text-[#8e939c]">Avrami n</div>
+            <div className="text-[9px] text-[var(--cae-text-dim)]">Avrami n</div>
             <input
               type="number"
               step="0.05"
@@ -1135,7 +1135,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
             />
           </div>
           <div>
-            <div className="text-[9px] text-[#8e939c]">Max dt (s)</div>
+            <div className="text-[9px] text-[var(--cae-text-dim)]">Max dt (s)</div>
             <input
               type="number"
               step="0.01"
@@ -1147,7 +1147,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
             />
           </div>
           <div>
-            <div className="text-[9px] text-[#8e939c]">T high (C)</div>
+            <div className="text-[9px] text-[var(--cae-text-dim)]">T high (C)</div>
             <input
               type="number"
               disabled={jmak.useTtt}
@@ -1159,7 +1159,7 @@ export const InputsMaterialsCards: React.FC<InputsMaterialsCardsProps> = ({
             />
           </div>
           <div>
-            <div className="text-[9px] text-[#8e939c]">T low (C)</div>
+            <div className="text-[9px] text-[var(--cae-text-dim)]">T low (C)</div>
             <input
               type="number"
               disabled={jmak.useTtt}

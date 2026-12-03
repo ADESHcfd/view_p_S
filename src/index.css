@@ -1,6 +1,145 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --cae-app-bg: #2b2d30;
+  --cae-bar-bg: #202225;
+  --cae-panel-bg: #25272a;
+  --cae-card-bg: #202225;
+  --cae-card-alt-bg: #1b1d20;
+  --cae-card-hdr: #2b2d30;
+  --cae-row-alt: #26282b;
+  --cae-row-hover: #313337;
+  --cae-frame-active: #2d3035;
+  --cae-input-bg: #181a1d;
+  --cae-input-dis-bg: #24262a;
+  --cae-btn-bg: #2b2d30;
+  --cae-btn-hover: #34373d;
+  --cae-tab-active-bg: #2b2d30;
+  --cae-tab-idle-bg: #202225;
+  --cae-tab-idle-hover: #2a2d32;
+  --cae-log-bg: #1c1e21;
+  --cae-log-cmd-bg: #191b1e;
+  --cae-viewport-bg: #181a1d;
+  --cae-border-outer: #141517;
+  --cae-border-seam: #18191b;
+  --cae-border-subtle: #34373d;
+  --cae-border-card: #3a3d44;
+  --cae-border-ctrl: #3e4147;
+  --cae-border-hud: #484b52;
+  --cae-border-row: #2a2d32;
+  --cae-border-row-alt: #26282c;
+  --cae-border-dis: #32353b;
+  --cae-text-bright: #e6e8ec;
+  --cae-text-main: #d8dbe0;
+  --cae-text-body: #c8ccd2;
+  --cae-text-soft: #b8bcc4;
+  --cae-text-bar: #b4b8c0;
+  --cae-text-sub: #a4a8b0;
+  --cae-text-muted: #92969f;
+  --cae-text-dim: #8e939c;
+  --cae-text-faint: #8a8e97;
+  --cae-text-dis: #7a7e88;
+  --cae-text-placeholder: #5c6068;
+  --cae-accent-bg: #38557a;
+  --cae-accent-hover: #42638f;
+  --cae-accent-border: #52739e;
+  --cae-accent-focus: #5c7ea8;
+  --cae-accent-text: #8da8c7;
+  --cae-accent-subtext: #dce6f2;
+  --cae-hud-bg: rgba(32, 34, 37, 0.92);
+  --cae-svg-box: #202225;
+  --cae-svg-stroke: #565a63;
+  --cae-svg-line: #7e848e;
+  --cae-svg-axis-line: #3e4147;
+  --cae-svg-axis-stroke: #686c75;
+  --cae-curve-e: #8aa7c4;
+  --cae-curve-y: #c4ab74;
+  --cae-log-info: #a4a8b0;
+  --cae-log-success: #c8ccd2;
+  --cae-log-accent: #93b0cc;
+  --cae-log-warn: #c4ab74;
+  --cae-qt-light: #44474e;
+  --cae-qt-dark: #18191b;
+  --cae-qt-inset-dark: #161719;
+  --cae-qt-inset-light: #3c3f45;
+  --cae-scroll-track: #202225;
+  --cae-scroll-border: #161719;
+  --cae-scroll-thumb: #3e4147;
+  --cae-scroll-thumb-hover: #4f535b;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --cae-app-bg: #eef1f5;
+  --cae-bar-bg: #e3e7ee;
+  --cae-panel-bg: #f4f6f9;
+  --cae-card-bg: #ffffff;
+  --cae-card-alt-bg: #f6f8fb;
+  --cae-card-hdr: #e9edf3;
+  --cae-row-alt: #f3f5f8;
+  --cae-row-hover: #e5eaf2;
+  --cae-frame-active: #e2e8f2;
+  --cae-input-bg: #ffffff;
+  --cae-input-dis-bg: #eef1f5;
+  --cae-btn-bg: #f2f4f7;
+  --cae-btn-hover: #e2e7ef;
+  --cae-tab-active-bg: #ffffff;
+  --cae-tab-idle-bg: #e7ebf1;
+  --cae-tab-idle-hover: #dce2ec;
+  --cae-log-bg: #f8f9fb;
+  --cae-log-cmd-bg: #eef1f6;
+  --cae-viewport-bg: #dde3eb;
+  --cae-border-outer: #c2c9d4;
+  --cae-border-seam: #cdd4de;
+  --cae-border-subtle: #d8dee7;
+  --cae-border-card: #c7ced9;
+  --cae-border-ctrl: #bcc4d0;
+  --cae-border-hud: #b2bac7;
+  --cae-border-row: #e4e8ef;
+  --cae-border-row-alt: #e6eaf1;
+  --cae-border-dis: #d3d9e2;
+  --cae-text-bright: #11161d;
+  --cae-text-main: #1d232b;
+  --cae-text-body: #2d3540;
+  --cae-text-soft: #3c4553;
+  --cae-text-bar: #37404e;
+  --cae-text-sub: #4c5664;
+  --cae-text-muted: #5b6472;
+  --cae-text-dim: #656f7d;
+  --cae-text-faint: #6c7685;
+  --cae-text-dis: #8b95a3;
+  --cae-text-placeholder: #8a94a2;
+  --cae-accent-bg: #23538a;
+  --cae-accent-hover: #2b63a4;
+  --cae-accent-border: #1b4270;
+  --cae-accent-focus: #2d66a8;
+  --cae-accent-text: #1e4d82;
+  --cae-accent-subtext: #e4eef9;
+  --cae-hud-bg: rgba(255, 255, 255, 0.92);
+  --cae-svg-box: #ffffff;
+  --cae-svg-stroke: #aeb7c4;
+  --cae-svg-line: #5b6573;
+  --cae-svg-axis-line: #bfc6d1;
+  --cae-svg-axis-stroke: #949eab;
+  --cae-curve-e: #23538a;
+  --cae-curve-y: #9a6d14;
+  --cae-log-info: #3c4654;
+  --cae-log-success: #1b5c37;
+  --cae-log-accent: #1f4f85;
+  --cae-log-warn: #8a5b10;
+  --cae-qt-light: #ffffff;
+  --cae-qt-dark: #b6beca;
+  --cae-qt-inset-dark: #b2bac7;
+  --cae-qt-inset-light: #ffffff;
+  --cae-scroll-track: #edf0f4;
+  --cae-scroll-border: #d5dce6;
+  --cae-scroll-thumb: #c0c8d4;
+  --cae-scroll-thumb-hover: #9fa9b8;
+}
+
 @layer base {
   html,
   body,
@@ -10,8 +149,8 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background-color: #2b2d30;
-    color: #d8dbe0;
+    background-color: var(--cae-app-bg);
+    color: var(--cae-text-main);
     font-family: "Segoe UI", Tahoma, "Liberation Sans", Arial, sans-serif;
     -webkit-font-smoothing: subpixel-antialiased;
     overscroll-behavior: none;
@@ -20,17 +159,17 @@
 
 /* Classic Desktop Qt / Win32 Neutral Workstation Borders */
 .qt-raised {
-  border-top: 1px solid #44474e;
-  border-left: 1px solid #44474e;
-  border-right: 1px solid #18191b;
-  border-bottom: 1px solid #18191b;
+  border-top: 1px solid var(--cae-qt-light);
+  border-left: 1px solid var(--cae-qt-light);
+  border-right: 1px solid var(--cae-qt-dark);
+  border-bottom: 1px solid var(--cae-qt-dark);
 }
 
 .qt-inset {
-  border-top: 1px solid #161719;
-  border-left: 1px solid #161719;
-  border-right: 1px solid #3c3f45;
-  border-bottom: 1px solid #3c3f45;
+  border-top: 1px solid var(--cae-qt-inset-dark);
+  border-left: 1px solid var(--cae-qt-inset-dark);
+  border-right: 1px solid var(--cae-qt-inset-light);
+  border-bottom: 1px solid var(--cae-qt-inset-light);
 }
 
 /* Native workstation scrollbars */
@@ -40,15 +179,15 @@
 }
 
 .cae-scroll::-webkit-scrollbar-track {
-  background: #202225;
-  border-left: 1px solid #161719;
+  background: var(--cae-scroll-track);
+  border-left: 1px solid var(--cae-scroll-border);
 }
 
 .cae-scroll::-webkit-scrollbar-thumb {
-  background: #3e4147;
-  border: 1px solid #202225;
+  background: var(--cae-scroll-thumb);
+  border: 1px solid var(--cae-scroll-track);
 }
 
 .cae-scroll::-webkit-scrollbar-thumb:hover {
-  background: #4f535b;
+  background: var(--cae-scroll-thumb-hover);
 }
